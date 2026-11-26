@@ -1701,7 +1701,7 @@ let lbTab='today', boardLeaguesLoaded=false, codeBack=0;   // codeBack: 0 = this
 const CODE_BACK_MAX=14;
 /* Label and answer for any daily code number. */
 function codeLabel(r){const d=new Date(Date.UTC(2026,9,23)+Math.floor((r-1)/2)*864e5);return `${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})} ${r%2?'am':'pm'}`}
-const dailyAnswer=r=>puzzle(r*7919+2026).code;
+const dailyAnswer=r=>{if(!XMAS)return puzzle(r*7919+2026).code;const p=xmasPuzzle(r*7919+2026);return [...p.code].map(c=>isSym(c)?p.syms[SYM_KEYS.indexOf(c)]:c).join('')};
 function showBoard(tab){
   if(tab)lbTab=tab;
   const lg=scopeLeague();
