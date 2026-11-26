@@ -81,7 +81,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 
 .board-wrap{flex:1;min-height:0;display:grid;place-items:center}
 .board{display:grid;gap:6px;padding:10px;border-radius:14px;background:var(--panel);border:1px solid var(--slotline)}
-.row{display:grid;grid-template-columns:repeat(5, var(--tile));gap:6px}
+.row{display:grid;grid-template-columns:repeat(var(--cols,5), var(--tile));gap:6px}
 .tile{position:relative;width:var(--tile);height:var(--tile);border-radius:7px;border:2px solid var(--slotline);color:var(--typedink);
   background:linear-gradient(rgba(0,0,0,.18), transparent 28%, transparent 72%, rgba(0,0,0,.18)), var(--slot);
   display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:calc(var(--tile) * .5);font-variant-numeric:tabular-nums;user-select:none}
@@ -316,6 +316,86 @@ body{
 .sheet{background-color:var(--surface);box-shadow:0 14px 30px rgba(0,0,0,.45)}
 .sheet h2{font-family:var(--sign);font-weight:400;font-size:26px;letter-spacing:.02em;text-transform:none}
 .toast{background:#2a4333;color:#f3e6c4}
+
+
+/* --- Christmas look --- */
+body.xmas{
+  background:
+  radial-gradient(ellipse 120% 60% at 50% 105%,rgba(255,255,255,.55),rgba(255,255,255,0) 60%),
+  radial-gradient(ellipse 90% 55% at 50% 8%,rgba(255,190,110,.35),transparent 70%),
+  radial-gradient(circle,rgba(255,215,120,.55) 0 1.2px,transparent 1.8px) 0 0/34px 34px,
+  radial-gradient(circle,rgba(255,215,120,.35) 0 1px,transparent 1.6px) 17px 17px/34px 34px,
+  repeating-linear-gradient(115deg,rgba(0,0,0,.10) 0 18px,transparent 18px 36px),
+  linear-gradient(180deg,#6e1219,#4a0d12 60%,#3a0a0e) #4a0d12;background-attachment:fixed}
+body.xmas .brand h1{background:linear-gradient(180deg,#b3262c,#871a1f);border-color:#d9a441;color:#fff3d6}
+body.xmas .board{border-color:#a3202a;box-shadow:0 10px 20px rgba(0,0,0,.45),inset 0 0 24px rgba(0,0,0,.45),0 0 0 3px #d9a441;
+  background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.07),transparent 60%),#173a28;position:relative;overflow:hidden}
+body.xmas .board-wrap{position:relative}
+.garland{position:absolute;left:50%;transform:translateX(-50%);height:24px;z-index:2;pointer-events:none;
+  background:radial-gradient(circle at 50% 40%,#d2232a 0 3.5px,transparent 4.5px) 0 0/22px 24px,
+  radial-gradient(ellipse 13px 9px at 50% 50%,#1f6b3a 0 70%,transparent 72%) 0 0/16px 24px,
+  radial-gradient(ellipse 12px 8px at 50% 30%,#2e8a4c 0 70%,transparent 72%) 8px 4px/16px 24px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+.garland::after{content:"🎀";position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-size:26px}
+body.xmas .key.enter{background:linear-gradient(180deg,#b3262c,#871a1f);color:#fff3d6}
+body.xmas .clue{border-top:6px solid transparent;border-image:repeating-linear-gradient(135deg,#c62a32 0 10px,#fff 10px 20px) 6}
+
+/* Santa's grotto touches */
+.grotto{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.grotto span{position:absolute;font-size:30px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.app{position:relative;z-index:1}
+body.xmas .sub{color:#ffe7b3}
+body.xmas .icon{background:#fff6e4;border-color:#d9a441}
+
+body.xmas .board .tile:not(.typed):not(.hit):not(.near):not(.miss)::before{content:"❄";position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--tile) * .42);color:rgba(255,255,255,.10)}
+.garland .bb{position:absolute;top:14px;width:16px;height:16px;border-radius:50%;box-shadow:inset -3px -3px 0 rgba(0,0,0,.25),inset 2px 2px 0 rgba(255,255,255,.45);transform-origin:50% -12px;animation:swing 3s ease-in-out infinite}
+.garland .bb::before{content:"";position:absolute;left:50%;top:-12px;width:1px;height:12px;background:#d9a441}
+.garland .bb::after{content:"";position:absolute;left:50%;top:-3px;width:6px;height:4px;margin-left:-3px;background:#d9a441;border-radius:1px}
+.garland .b1{left:9%;background:#d2232a}.garland .b2{left:30%;background:#d9a441;animation-delay:.7s;top:16px}
+.garland .b3{right:30%;background:#2e7dd1;animation-delay:1.3s;top:16px}.garland .b4{right:9%;background:#d2232a;animation-delay:.4s}
+@keyframes swing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.burst{position:fixed;z-index:30;font-size:22px;pointer-events:none;animation:fall 2.4s ease-in forwards}
+@keyframes fall{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(360deg);opacity:0}}
+body.xmas .clue-label::before{content:"🎄 "}
+
+/* snow caps on keys and buttons */
+body.xmas .key,body.xmas .icon{position:relative}
+body.xmas .key::before,body.xmas .icon::before{content:"";position:absolute;left:3px;right:3px;top:-3px;height:7px;background:#fff;border-radius:6px 6px 4px 4px;pointer-events:none;
+  clip-path:polygon(0 0,100% 0,100% 50%,90% 100%,78% 55%,64% 100%,50% 60%,36% 100%,22% 55%,10% 100%,0 55%);box-shadow:0 1px 0 rgba(0,0,0,.1)}
+/* candy-cane board frame */
+body.xmas .board{border:9px solid transparent;border-image:repeating-linear-gradient(45deg,#c62a32 0 9px,#fff7ee 9px 18px) 9}
+/* Santa's sleigh flies across now and then */
+.sleigh{position:fixed;top:0;left:-140px;z-index:7;font-size:20px;pointer-events:none;white-space:nowrap;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));animation:fly 9s linear forwards}
+@keyframes fly{0%{transform:translate(0,10px)}25%{transform:translate(30vw,-4px)}50%{transform:translate(60vw,8px)}75%{transform:translate(90vw,-2px)}100%{transform:translate(calc(100vw + 160px),6px)}}
+
+.tile.sym[data-v]:not([data-v=""])::after,.key.symkey[data-v]::after{content:attr(data-v);position:absolute;left:4px;bottom:2px;font:800 11px var(--mono);line-height:1;
+  background:#fff;color:#7c1218;border-radius:4px;padding:2px 3px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tile.sym{position:relative}
+/* ================= Christmas edition ================= */
+.symrow{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.symrow[hidden]{display:none}
+.key.symkey{font-size:26px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;background:linear-gradient(180deg,#fdf7ea,#ecdcbc)}
+.key.symkey.hit{background:var(--hit)}.key.symkey.near{background:var(--near)}.key.symkey.miss{background:var(--miss);opacity:.6}
+.tile.sym .d{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:calc(var(--tile) * .55)}
+
+.keypad.xmas{grid-template-columns:repeat(20,minmax(0,1fr))}
+.keypad.xmas .key{grid-column:span 4;order:0}
+.keypad.xmas .symrow{display:contents}
+.keypad.xmas .key.del{grid-column:span 4;order:1;font-size:12px;letter-spacing:.02em}
+.keypad.xmas .key.symkey{grid-column:span 3;order:2;font-size:24px}
+.keypad.xmas .key.enter{grid-column:span 4;order:3;font-size:12px;letter-spacing:.02em}
+.xmasnote{background:#fdeaea;border-left:4px solid #b3262c;border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45}
+body.xmas .brand h1{position:relative}
+body.xmas .brand h1::before{content:"";position:absolute;left:-6px;right:-6px;top:-9px;height:14px;background:#fff;border-radius:10px 10px 6px 6px;
+  box-shadow:0 2px 0 rgba(0,0,0,.08);clip-path:polygon(0 0,100% 0,100% 55%,92% 100%,84% 60%,70% 100%,58% 55%,44% 100%,30% 60%,18% 100%,6% 55%,0 100%)}
+body.xmas .brand h1::after{content:"🎄";position:absolute;right:-16px;bottom:-10px;font-size:20px;transform:rotate(12deg)}
+.lights{position:fixed;top:0;left:0;right:0;height:26px;pointer-events:none;z-index:5;display:flex;justify-content:space-around;
+  background:radial-gradient(ellipse 60px 14px at 50% -6px,transparent 12px,#2b3a2f 12px 13.5px,transparent 14px) 0 0/60px 26px repeat-x}
+.lights i{width:9px;height:13px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;margin-top:9px;box-shadow:0 0 10px 2px currentColor;background:currentColor;animation:twinkle 2.4s ease-in-out infinite}
+.lights i:nth-child(4n+1){color:#ff4d4d}.lights i:nth-child(4n+2){color:#ffd84d;animation-delay:.6s}.lights i:nth-child(4n+3){color:#5ad17a;animation-delay:1.2s}.lights i:nth-child(4n){color:#5ab4ff;animation-delay:1.8s}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.35}}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:6}
+body.xmas .app{padding-top:20px}
+@media (prefers-reduced-motion:reduce){.lights i{animation:none}}
 </style>
 </head>
 <body>
@@ -346,7 +426,9 @@ body{
 (function(){
 const SITE=location.protocol==='https:'?(location.host+location.pathname).replace(/index\.html$/,'').replace(/\/$/,''):'tally.thepuzzleshed.com';
 const IS_BETA=/\/beta\//.test(location.pathname);
-const MAX=7, LEN=5, POINTS=[10,8,6,4,3,2,1];
+const MAX=7, POINTS=[10,8,6,4,3,2,1];
+let LEN=5;            // boxes in the current code: 5, or 6 for the Christmas edition (5 numbers + a symbol)
+const XLEN=5;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -416,11 +498,97 @@ function msToNext(){const now=Date.now();let lo=now,hi=now+13*36e5;while(hi-lo>1
 /* If a new code arrives while Tally is open, load it (unless you're mid-game). */
 setInterval(()=>{if(roundAt(Date.now())!==ROUND&&S&&S.mode!=='challenge'&&(S.done||!S.guesses.length)&&!modal)location.reload()},30000);
 
+/* ---------- Christmas edition ----------
+   From 1 December to 6 January (or with ?xmas in the address, for previewing) every daily and practice
+   code has one Christmas symbol hidden in it. Each code picks SYM_PER_CODE symbols from the pool for the
+   keypad; one of them is in the code. Symbols are stored as the letters A-D and drawn as pictures. */
+const XMAS=/[?&]xmas\b/.test(location.search)||(()=>{const d=new Date(),m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=6)})();
+const SYM_POOL=['🎅','⛄','🦌','🧝','🎄','🎁','🔔','⭐','🍪','🕯️','🧦','🍬'];
+const SYM_KEYS='ABCD', SYM_PER_CODE=4;
+let SYMS=[];                       // the pictures for A-D in the current game
+const isSym=ch=>!!ch&&ch.length===1&&SYM_KEYS.includes(ch);
+const show=ch=>isSym(ch)?(SYMS[SYM_KEYS.indexOf(ch)]||'?'):ch;
+const showCode=code=>[...code].map(show).join('');
+const SYM_VALUES=[2,4,6,8];
+const symVal=ch=>isSym(ch)?SYM_VALUES[SYM_KEYS.indexOf(ch)]:+ch;
+
+
+/* "12 sleeps till Christmas" under the sign (UK date). */
+function xmasSub(){
+  if(!XMAS||!S||S.mode!=='daily')return;
+  const p=londonParts(Date.now()),today=Date.UTC(p.y,p.m-1,p.d),xm=Date.UTC(p.m===1?p.y-1:p.y,11,25),n=Math.round((xm-today)/864e5);
+  const msg=n>1?`🎅 ${n} sleeps`:n===1?'🎅 1 sleep!':n===0?'🎄 Merry Xmas!':p.m===1&&p.d===1?'🎆 Happy New Year!':'⛄ Happy holidays';
+  const el=$('sub');if(el&&!el.dataset.x){el.textContent=`No. ${ROUND} · ${msg}`;el.title=n>1?`${n} sleeps till Christmas`:'';el.dataset.x=1}
+}
+/* A shower of Christmas bits over the board when you crack the code. */
+function xmasBurst(){
+  if(!XMAS)return;
+  const box=$('board').getBoundingClientRect(),bits=['⭐','🎁','❄️','🎄','✨','🔔'];
+  for(let i=0;i<28;i++){const e=document.createElement('span');e.className='burst';e.textContent=bits[i%bits.length];
+    e.style.left=(box.left+Math.random()*box.width)+'px';e.style.top=(box.top-20)+'px';e.style.animationDelay=(Math.random()*.6)+'s';
+    e.style.setProperty('--dx',(Math.random()*80-40)+'px');e.style.setProperty('--dy',(box.height+40)+'px');
+    document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
+}
+/* Christmas edition: size the tiles from the space the board actually has, so it is as big as it can be. */
+function fitBoard(){
+  if(!document.body.classList.contains('xmas'))return;
+  const w=document.querySelector('.board-wrap'),app=document.querySelector('.app');if(!w||!app)return;
+  const room=w.clientHeight-2*10-2*8-6*6+12;            // board padding, frame and row gaps (the garland may overlap the clue gap)
+  const n=LEN||5, byH=Math.floor(room/7), byW=Math.floor((Math.min(innerWidth,500)-32-2*10-2*8-(n-1)*6)/n);
+  app.style.setProperty('--tile',Math.max(30,Math.min(54,byH,byW))+'px');
+}
+addEventListener('resize',()=>requestAnimationFrame(fitBoard));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setTimeout(fitBoard,50));setTimeout(fitBoard,400);
+/* Snow and fairy lights for the Christmas edition (light: about 60 flakes, paused when hidden). */
+if(XMAS){
+  document.body.classList.add('xmas');
+  const sleigh=()=>{if(document.hidden)return;const e=document.createElement('div');e.className='sleigh';e.setAttribute('aria-hidden','true');
+    e.innerHTML='<span style="display:inline-block;transform:scaleX(-1)">🦌🦌🦌🛷🎅</span>';document.body.appendChild(e);setTimeout(()=>e.remove(),9500)};
+  setTimeout(sleigh,4000);setInterval(sleigh,45000);
+  const L=document.createElement('div');L.className='lights';L.setAttribute('aria-hidden','true');
+  L.innerHTML='<i></i>'.repeat(Math.max(8,Math.round(innerWidth/48)));document.body.appendChild(L);
+  {
+    const cv=document.createElement('canvas');cv.id='snow';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);
+    const cx=cv.getContext('2d');let W,H,F=[];
+    const size=()=>{W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio};size();addEventListener('resize',size);
+    for(let i=0;i<110;i++)F.push({x:Math.random(),y:Math.random(),r:1.2+Math.random()*3.2,s:.35+Math.random()*.9,w:Math.random()*6});
+    (function tick(){
+      if(!document.hidden){cx.clearRect(0,0,W,H);cx.fillStyle='rgba(255,255,255,.85)';
+        for(const f of F){f.y+=f.s/innerHeight*1.6;f.w+=.01;if(f.y>1.02){f.y=-.02;f.x=Math.random()}
+          cx.beginPath();cx.arc((f.x+Math.sin(f.w)*.01)*W,f.y*H,f.r*devicePixelRatio,0,7);cx.fill()}}
+      requestAnimationFrame(tick)})();
+  }
+}
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function puzzle(seed){
   const r=rng(seed);const code=[];
-  for(let i=0;i<LEN;i++)code.push(Math.floor(r()*10));
+  for(let i=0;i<5;i++)code.push(Math.floor(r()*10));
   return {code:code.join(''),clue:mathsClue(code,r)};
+}
+/* Christmas code: four digits and one symbol, in any order. */
+function xmasPuzzle(seed){
+  const r=rng(seed^0x5eed);
+  const pool=SYM_POOL.slice(),syms=[];
+  while(syms.length<SYM_PER_CODE)syms.push(pool.splice(Math.floor(r()*pool.length),1)[0]);
+  const at=Math.floor(r()*XLEN), sym=SYM_KEYS[Math.floor(r()*SYM_PER_CODE)];
+  const code=[];for(let i=0;i<XLEN;i++)code.push(i===at?sym:Math.floor(r()*10));
+  return {code:code.join(''),clue:xmasClue(code,r),syms};
+}
+function xmasClue(c,r){
+  const pick=n=>Math.floor(r()*n), d=[];c.forEach((x,i)=>{if(typeof x==='number')d.push(i)});
+  const B=i=>`box ${i+1}`, special=[];
+  for(const i of d)for(const j of d){
+    if(i===j)continue;
+    if(c[j]!==0&&c[j]===2*c[i])special.push(`The number in ${B(j)} is double the one in ${B(i)}`);
+    if(j>i)for(const k of d){if(k!==i&&k!==j&&c[i]+c[j]===c[k])special.push(`The numbers in boxes ${i+1} and ${j+1} add up to the one in ${B(k)}`)}
+  }
+  if(special.length&&r()<0.6)return special[pick(special.length)];
+  let a=d[pick(d.length)],b=d[pick(d.length)];while(b===a)b=d[pick(d.length)];if(b<a)[a,b]=[b,a];
+  const t=pick(4);
+  if(t===0)return `The numbers in boxes ${a+1} and ${b+1} add up to ${c[a]+c[b]}`;
+  if(t===1&&c[a]*c[b]>0)return `The numbers in boxes ${a+1} and ${b+1} multiply to ${c[a]*c[b]}`;
+  if(t===2&&c[a]!==c[b]){const[x,y]=c[a]>c[b]?[a,b]:[b,a];return `The number in ${B(x)} is ${c[x]-c[y]} more than the one in ${B(y)}`}
+  return `All ${['','one','two','three','four','five'][d.length]} numbers add up to ${d.reduce((x,i)=>x+c[i],0)}`;
 }
 const P=['1st','2nd','3rd','4th','5th'];
 function mathsClue(c,r){
@@ -440,12 +608,15 @@ function mathsClue(c,r){
 }
 
 function score(g,c){
-  const state=Array(LEN).fill('miss'), arrow=Array(LEN).fill(''), left={};
-  for(let i=0;i<LEN;i++){if(g[i]===c[i])state[i]='hit';else left[c[i]]=(left[c[i]]||0)+1}
-  for(let i=0;i<LEN;i++){
+  const L=c.length,state=Array(L).fill('miss'), arrow=Array(L).fill(''), left={};
+  for(let i=0;i<L;i++){if(g[i]===c[i])state[i]='hit';else left[c[i]]=(left[c[i]]||0)+1}
+  for(let i=0;i<L;i++){
     if(state[i]==='hit')continue;
     if(left[g[i]]>0){state[i]='near';left[g[i]]--}
-    arrow[i]=+c[i]>+g[i]?'▲':'▼';
+    /* Symbols are worth 2, 4, 6 and 8 (in keypad order), so every box gets an arrow and the symbol's box
+       isn't given away. "=" means same value but not the same thing (a number and the symbol worth it). */
+    const a=symVal(c[i]),b=symVal(g[i]);
+    arrow[i]=a>b?'▲':a<b?'▼':'=';
   }
   return {state,arrow};
 }
@@ -475,7 +646,8 @@ const dayKey=()=>'tally.day.'+(user?user.uid:'anon');
   try{localStorage.removeItem('tally.day')}catch(e){}
 })();
 function startDaily(){
-  const p=puzzle(ROUND*7919+2026), saved=store.get(dayKey());
+  const p=XMAS?xmasPuzzle(ROUND*7919+2026):puzzle(ROUND*7919+2026), saved=store.get(dayKey());
+  SYMS=p.syms||[];
   S={mode:'daily',code:p.code,clue:p.clue,guesses:[],current:'',done:false,won:false,posted:false,max:MAX};
   S.elapsed=0;S.runFrom=0;S.secs=0;
   if(saved&&saved.n===ROUND){S.guesses=saved.guesses||[];S.done=!!saved.done;S.won=!!saved.won;S.posted=!!saved.posted;S.elapsed=saved.elapsed||0;S.secs=saved.secs||0;S.remote=saved.remote||null;S.clueUsed=!!saved.clueUsed;
@@ -484,7 +656,8 @@ function startDaily(){
   draw();
 }
 function startPractice(){
-  const p=puzzle(Math.floor(Math.random()*1e9));
+  const seed=Math.floor(Math.random()*1e9),p=XMAS?xmasPuzzle(seed):puzzle(seed);
+  SYMS=p.syms||[];
   S={mode:'practice',code:p.code,clue:p.clue,guesses:[],current:'',done:false,won:false,max:MAX,elapsed:0,runFrom:0,secs:0};
   draw();toast('Practice code ready');
 }
@@ -512,8 +685,10 @@ window.addEventListener('pagehide',pauseClock);
 
 /* ---------- Board ---------- */
 function draw(){
+  LEN=S.code.length;document.documentElement.style.setProperty('--cols',LEN);
+  setTimeout(xmasSub,0);
   const date=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-  $('sub').textContent=S.mode==='daily'?`No. ${ROUND} · ${new Date().toLocaleDateString('en-GB',{weekday:'short',timeZone:'Europe/London'})} ${isEvening()?'pm':'am'}`:S.mode==='challenge'?`Crack in ${S.max} · ${S.ch.stake} pts`:'Practice · not counted';
+  delete $('sub').dataset.x;$('sub').textContent=S.mode==='daily'?`No. ${ROUND} · ${new Date().toLocaleDateString('en-GB',{weekday:'short',timeZone:'Europe/London'})} ${isEvening()?'pm':'am'}`:S.mode==='challenge'?`Crack in ${S.max} · ${S.ch.stake} pts`:'Practice · not counted';
   $('clue').classList.toggle('practice',S.mode!=='daily');
   $('clueLabel').textContent=S.mode==='daily'?(isEvening()?"Tonight's clue":"Today's clue"):S.mode==='challenge'?`${S.ch.setterName}'s clue`:'Practice clue';
   drawClue();
@@ -524,6 +699,9 @@ function draw(){
     b.appendChild(row);
     if(r<S.guesses.length)paintRow(r);
   }
+  if(XMAS&&SYMS.length){const g=document.createElement('div');g.className='garland';g.innerHTML='<i class="bb b1"></i><i class="bb b2"></i><i class="bb b3"></i><i class="bb b4"></i>';b.parentNode.querySelectorAll('.garland').forEach(x=>x.remove());b.before(g);
+    fitBoard();
+    requestAnimationFrame(()=>{const r=b.getBoundingClientRect(),w=b.parentNode.getBoundingClientRect();g.style.width=Math.round(r.width+10)+'px';g.style.top=Math.round(r.top-w.top-12)+'px'})}
   drawCurrent();drawKeys();renderClock();
 }
 /* Once today's code is finished, a Chat button sits in the clue bar, so the chat is easy to find again. */
@@ -552,22 +730,27 @@ function paintRow(r){
   for(let i=0;i<LEN;i++)setTile(tiles[i],g[i],res.state[i],res.arrow[i]);
 }
 function setTile(t,d,state,arrow){
-  t.className='tile '+state;t.querySelector('.d').textContent=d;t.querySelector('.a').textContent=arrow||'';
-  t.setAttribute('aria-label',`${d}, ${state==='hit'?'correct':state==='near'?'wrong place':'not in code'}${arrow?', real digit is '+(arrow==='▲'?'higher':'lower'):''}`);
+  t.className='tile '+state+(isSym(d)?' sym':'');t.querySelector('.d').textContent=show(d);t.dataset.v=isSym(d)?symVal(d):'';t.querySelector('.a').textContent=arrow||'';
+  t.setAttribute('aria-label',`${show(d)}, ${state==='hit'?'correct':state==='near'?'wrong place':'not in code'}${arrow?(arrow==='='?', same value, different thing':', real value is '+(arrow==='▲'?'higher':'lower')):''}`);
 }
 function drawCurrent(){
   if(S.done)return;const r=S.guesses.length;if(r>=S.max)return;
   const tiles=$('board').children[r].children;
-  for(let i=0;i<LEN;i++){const d=S.current[i]||'';tiles[i].className='tile'+(d?' typed':'');tiles[i].querySelector('.d').textContent=d;tiles[i].querySelector('.a').textContent=''}
+  for(let i=0;i<LEN;i++){const d=S.current[i]||'';tiles[i].className='tile'+(d?' typed':'')+(isSym(d)?' sym':'');tiles[i].querySelector('.d').textContent=show(d);tiles[i].dataset.v=isSym(d)?symVal(d):'';tiles[i].querySelector('.a').textContent=''}
 }
 function drawKeys(){
   const rank={miss:1,near:2,hit:3},best={};
   S.guesses.forEach(g=>{const res=score(g,S.code);for(let i=0;i<LEN;i++){const s=res.state[i];if(!best[g[i]]||rank[s]>rank[best[g[i]]])best[g[i]]=s}});
-  document.querySelectorAll('.key[data-k]').forEach(k=>{const d=k.dataset.k;if(/^\d$/.test(d))k.className='key'+(best[d]?' '+best[d]:'')});
+  document.querySelectorAll('.key[data-k]').forEach(k=>{const d=k.dataset.k;if(/^\d$/.test(d))k.className='key'+(best[d]?' '+best[d]:'');else if(isSym(d))k.className='key symkey'+(best[d]?' '+best[d]:'');});
+  /* Symbol keys: show today's pictures, only when this game has symbols. */
+  const sr=$('symRow');if(sr){const on=SYMS.length>0&&S.mode!=='challenge';sr.hidden=!on;$('keypad').classList.toggle('xmas',on);
+    sr.querySelectorAll('.key').forEach((k,i)=>{k.textContent=SYMS[i]||'';k.dataset.v=SYM_VALUES[i];k.setAttribute('aria-label',(SYMS[i]||'')+', worth '+SYM_VALUES[i])})}
 }
 function buildKeypad(){
   const kp=$('keypad');
   ['1','2','3','4','5','6','7','8','9','0'].forEach(d=>{const b=document.createElement('button');b.className='key';b.dataset.k=d;b.textContent=d;kp.appendChild(b)});
+  const sr=document.createElement('div');sr.id='symRow';sr.className='symrow';sr.hidden=true;
+  [...SYM_KEYS].forEach(c=>{const b=document.createElement('button');b.className='key symkey';b.dataset.k=c;sr.appendChild(b)});kp.appendChild(sr);
   const del=document.createElement('button');del.className='key wide del';del.dataset.k='del';del.textContent='Delete';kp.appendChild(del);
   const en=document.createElement('button');en.className='key wide enter';en.dataset.k='enter';en.textContent='Enter';kp.appendChild(en);
   kp.addEventListener('click',e=>{const k=e.target.closest('.key');if(k){press(k.dataset.k);k.blur()}});
@@ -575,7 +758,7 @@ function buildKeypad(){
 function press(k){
   if(busy||modal||S.done)return;
   runClock();
-  if(/^\d$/.test(k)){
+  if(/^\d$/.test(k)||(isSym(k)&&SYMS.length&&S.mode!=='challenge')){
     if(S.current.length>=LEN)return;
     S.current+=k;drawCurrent();
     const t=$('board').children[S.guesses.length].children[S.current.length-1];t.classList.add('pop');setTimeout(()=>t.classList.remove('pop'),150);
@@ -584,12 +767,12 @@ function press(k){
 }
 function submit(){
   const row=$('board').children[S.guesses.length];
-  if(S.current.length<LEN){shake(row);toast('Enter all 5 digits');return}
+  if(S.current.length<LEN){shake(row);toast(SYMS.length?`Fill all ${LEN} boxes`:'Enter all 5 digits');return}
   const g=S.current;S.guesses.push(g);S.current='';
   const r=S.guesses.length-1,res=score(g,S.code);
   S.won=res.state.every(s=>s==='hit');S.done=S.won||S.guesses.length===S.max;
   if(S.done)stopClock();
-  persist();renderClock();if(S.done&&S.mode==='daily'){record();postScore();updChat()}
+  persist();renderClock();if(S.done&&S.mode==='daily'){record();postScore();drawClue()}
   if(S.mode==='challenge'&&user)saveAttempt();
   busy=true;
   const tiles=row.children,step=RM?0:220;
@@ -608,10 +791,10 @@ function record(){
 }
 function finish(r){
   if(S.won){
-    const words=['Genius','Brilliant','Sharp','Solid','Nice','Close one','Phew'];
+    const words=XMAS?['Ho ho ho','Cracking','Jingle bells','Merry','Nice list','Close one','Phew, Santa'] :['Genius','Brilliant','Sharp','Solid','Nice','Close one','Phew'];
     toast(S.mode==='challenge'?'Cracked it!':S.mode==='daily'?`${words[r]}! +${codePts(r+1)} points`:`${words[r]}!`);
-    [...$('board').children[r].children].forEach((t,i)=>setTimeout(()=>t.classList.add('win'),i*90));
-  }else toast('The code was '+S.code);
+    [...$('board').children[r].children].forEach((t,i)=>setTimeout(()=>t.classList.add('win'),i*90));xmasBurst();
+  }else toast('The code was '+showCode(S.code));
   setTimeout(showResult,1500);
 }
 
@@ -940,6 +1123,7 @@ function exampleRow(){
 function showHelp(){
   openSheet(`<h2>How to play</h2>
   <a class="shedlink" href="https://thepuzzleshed.com/">🛖 Tally is part of The Puzzle Shed. More puzzles →</a><p class="muted" style="margin-top:-8px">Tap the TALLY sign at the top any time to go back to the shed. <a href="https://thepuzzleshed.com/rules.html" target="_blank" rel="noopener">House rules and privacy</a></p>
+  ${XMAS&&SYMS.length?`<div class="xmasnote"><b>🎄 Christmas edition</b><br>Every code now hides <b>one Christmas symbol</b> among four numbers, in any box. Each code has its own four symbols on the keypad: ${SYMS.join(' ')}. Symbols go green or orange just like numbers. Each symbol is also <b>worth a number</b>, shown in its corner: ${SYMS.map((x,i)=>x+' = '+SYM_VALUES[i]).join(', ')}. The ▲▼ arrows use those values, and <b>=</b> means same value but not the same thing (a number and the symbol worth it). The clue talks about the numbers by box: "box 1" is the first box.</div>`:''}
   <ol class="rules">
     <li>Crack the hidden 5-digit code in 7 guesses. Digits can repeat and the code can start with 0.</li>
     <li>Each code has a maths clue, like "the 2nd and 4th digits multiply to 24". It's hidden to start with: showing it costs 2 points off that code's score, but it's free for your last two goes. Players who paid for it get a 💡 on the leaderboard.</li>
@@ -1991,7 +2175,7 @@ function showChallengeResult(){
     void:S.outcome&&S.outcome.late?`Someone cracked it before you, and ${esc(c.setterName)} hasn't enough points left to pay you. No points won or lost.`:`${esc(c.setterName)} hasn't enough points to pay out, so no points won or lost.`,
     loss:`${esc(c.setterName)} takes ${c.stake} pts from you.`,
     lateloss:`Someone cracked it before you. You lose your ${c.stake} pts stake.`}[o];
-  const answer=[...S.code].map(d=>`<div class="tile ${S.won?'hit':'miss'}"><span class="d">${d}</span><span class="a"></span></div>`).join('');
+  const answer=[...S.code].map(d=>`<div class="tile ${S.won?'hit':'miss'}${isSym(d)?' sym':''}" data-v="${isSym(d)?symVal(d):''}"><span class="d">${show(d)}</span><span class="a"></span></div>`).join('');
   openSheet(`<h2>${S.won?`Cracked it in ${n}`:'Not this time'}</h2>
     <div><div class="label" style="margin-bottom:8px">${esc(c.setterName)}'s code</div><div class="answer">${answer}</div></div>
     ${S.secs?`<div class="timeline"><span class="label">Time taken</span><b>${fmtTime(S.secs)}</b></div>`:''}
@@ -2013,7 +2197,7 @@ function copyText(txt,area,msg){
 function untilMidnight(){const s=Math.max(0,Math.floor(msToNext()/1000));return [s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')}
 function shareText(){
   const n=S.remote?S.remote.guesses:S.guesses.length,sc=S.won?n:'X',pts=codePts(n);
-  const head=S.mode==='daily'?`Tally No. ${ROUND}  ${sc}/7 · ${pts} pts${S.clueUsed?' · 💡':''}`:
+  const head=S.mode==='daily'?`${XMAS?'🎄 ':''}Tally No. ${ROUND}  ${sc}/7 · ${pts} pts${S.clueUsed?' · 💡':''}`:
     S.mode==='challenge'?(S.won?`I cracked ${S.ch.setterName}'s Tally challenge in ${n}/${S.max}${(S.outcome||{}).o==='void'?'':` (+${S.ch.stake} pts)`}`:`${S.ch.setterName}'s Tally challenge beat me (X/${S.max})`):`Tally practice ${sc}/7`;
   const rows=S.guesses.map(g=>score(g,S.code).state.map(s=>s==='hit'?'🟩':s==='near'?'🟨':'⬜').join(''));
   return [head+(S.secs?` · ⏱ ${fmtTime(S.secs)}`:''),...rows,SITE].join('\n');
@@ -2021,7 +2205,7 @@ function shareText(){
 function showResult(){
   if(S.mode==='challenge'){showChallengeResult();return}
   const n=S.remote?S.remote.guesses:S.guesses.length,pts=codePts(n);
-  const answer=[...S.code].map(d=>`<div class="tile ${S.won?'hit':'miss'}"><span class="d">${d}</span><span class="a"></span></div>`).join('');
+  const answer=[...S.code].map(d=>`<div class="tile ${S.won?'hit':'miss'}${isSym(d)?' sym':''}" data-v="${isSym(d)?symVal(d):''}"><span class="d">${show(d)}</span><span class="a"></span></div>`).join('');
   const title=S.won?`Cracked in ${n} · ${pts} pts${S.clueUsed&&S.mode==='daily'?' 💡':''}`:'Out of guesses · 0 pts';
   const timeLine=S.secs?`<div class="timeline"><span class="label">Time taken</span><b>${fmtTime(S.secs)}</b></div>`:'';
   let lbNote='';
