@@ -19,7 +19,7 @@ on:
         description: 'Reason (kept with the record)'
         required: false
       report:
-        description: 'Just show these players\' totals (optional)'
+        description: 'Just show these players totals (optional)'
         required: false
 
 jobs:
