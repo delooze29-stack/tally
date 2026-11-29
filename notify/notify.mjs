@@ -265,6 +265,24 @@ if (!(await wkRef.get()).exists) {
       for (const p of d2) { if (div1.length >= DIV1) break; div1.push({ uid: p.uid, name: p.name }); }
     }
   }
+  // Moderator bans from Division 1 (notify/moderation.json: nickname -> last week barred).
+  let barred = new Set();
+  try {
+    const bar = JSON.parse(readFileSync(new URL('./moderation.json', import.meta.url), 'utf8')).noDiv1 || {};
+    for (const [n, until] of Object.entries(bar)) if (wkNow <= until) {
+      const nd = await db.collection('names').doc(n.toLowerCase().replace(/[^a-z0-9]/g, '')).get();
+      if (nd.exists) barred.add(nd.data().uid);
+    }
+  } catch (e) { console.warn('moderation.json:', e.message); }
+  if (barred.size && div1.some(p => barred.has(p.uid))) {
+    div1 = div1.filter(p => !barred.has(p.uid));
+    if (moves && barred.has(moves.promoted.uid)) moves = null;
+    const t = prevDoc.exists ? await weekTable(wkNow - 1) : {};
+    const inD1 = new Set(div1.map(p => p.uid));
+    const fill = Object.values(t).filter(p => !inD1.has(p.uid) && !barred.has(p.uid) && p.codes > 0).sort((a, b) => b.pts - a.pts || b.codes - a.codes);
+    for (const p of fill) { if (div1.length >= DIV1) break; div1.push({ uid: p.uid, name: p.name }); }
+    console.log('Kept out of Division 1 by the moderator:', [...barred].length, 'player(s).');
+  }
   await wkRef.set({ week: wkNow, div1, moves, created: FV.serverTimestamp() });
   console.log(`Week ${wkNow} divisions: ${div1.map(p => p.name).join(', ')}${moves ? ` (up: ${moves.promoted.name}, down: ${moves.relegated.name})` : ''}.`);
 }

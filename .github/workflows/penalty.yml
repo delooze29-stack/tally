@@ -1,0 +1,42 @@
+name: Apply a penalty
+
+# Takes points off one or more players (All time + leagues), and can move players out of
+# this week's Division 1. To keep someone out of Division 1 for longer, add them to notify/moderation.json.
+on:
+  workflow_dispatch:
+    inputs:
+      nicknames:
+        description: 'Nicknames to take points off, separated by commas'
+        required: false
+      points:
+        description: 'Points to take off each'
+        required: false
+        default: '0'
+      demote:
+        description: 'Nicknames to move out of Division 1 this week (optional)'
+        required: false
+      reason:
+        description: 'Reason (kept with the record)'
+        required: false
+
+jobs:
+  penalty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install
+        working-directory: notify
+        run: npm install --no-save --no-audit --no-fund firebase-admin@12.7.0
+      - name: Apply
+        working-directory: notify
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NICKNAMES: ${{ github.event.inputs.nicknames }}
+          POINTS: ${{ github.event.inputs.points }}
+          DEMOTE: ${{ github.event.inputs.demote }}
+          REASON: ${{ github.event.inputs.reason }}
+        run: node penalty.mjs

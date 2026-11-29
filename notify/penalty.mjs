@@ -1,0 +1,28 @@
+// Takes points off players (All time and league tables; not the weekly or Today tables),
+// and can take them out of this week's Division 1. Run from GitHub: Actions → "Apply a penalty".
+import admin from 'firebase-admin';
+import { roundAt } from './game.mjs';
+admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+const db = admin.firestore(), FV = admin.firestore.FieldValue;
+const names = (process.env.NICKNAMES || '').split(',').map(s => s.trim()).filter(Boolean);
+const pts = Math.abs(parseInt(process.env.POINTS || '0', 10) || 0);
+const demote = (process.env.DEMOTE || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+const reason = process.env.REASON || '';
+const R = roundAt(Date.now()), wk = Math.floor((Math.floor((R - 1) / 2) + 4) / 7);
+const uidOf = async n => { const d = await db.collection('names').doc(n.toLowerCase().replace(/[^a-z0-9]/g, '')).get(); return d.exists ? d.data().uid : null; };
+for (const n of names) {
+  const uid = await uidOf(n); if (!uid) { console.log(`::warning::No player called "${n}".`); continue; }
+  if (pts) {
+    await db.collection('bonus').doc(`pen${Date.now()}_${uid}`).set({ kind: 'penalty', uid, name: n, pts: -pts, round: 0, day: -1, reason, ts: FV.serverTimestamp() });
+    console.log(`${n}: ${pts} points taken off.`);
+  }
+}
+if (demote.length) {
+  const ref = db.collection('weekly').doc(`w${wk}`), doc = await ref.get();
+  if (doc.exists) {
+    const ids = new Set(); for (const n of demote) { const u = await uidOf(n); if (u) ids.add(u); }
+    const div1 = doc.data().div1.filter(p => !ids.has(p.uid));
+    if (div1.length < doc.data().div1.length) { await ref.update({ div1 }); console.log(`Taken out of this week's Division 1: ${demote.join(', ')}.`); }
+    else console.log(`${demote.join(', ')} not in this week's Division 1.`);
+  }
+}
