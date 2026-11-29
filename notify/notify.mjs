@@ -153,6 +153,27 @@ if (lp.h >= 18 && lp.h < 20 && meta.lastCountDay !== `${lp.y}-${lp.m}-${lp.d}`) 
   }
 }
 
+// ---- 2e. Same phone, two accounts: tell the moderator ----
+// Each phone that turns notifications on has its own code (token). If two accounts share a token they're on
+// the same phone in the same browser. Checked once a day at 6pm; each pair is only reported once.
+if (lp.h >= 18 && lp.h < 20 && meta.lastDupDay !== `${lp.y}-${lp.m}-${lp.d}`) {
+  update.lastDupDay = `${lp.y}-${lp.m}-${lp.d}`;
+  const all = await players(), byTok = {};
+  all.forEach(d => (d.tokens || []).forEach(t => (byTok[t] = byTok[t] || new Set()).add(d.uid)));
+  const seen = new Set(meta.dupReported || []), fresh = [];
+  Object.values(byTok).forEach(set => { if (set.size < 2) return; const k = [...set].sort().join('|'); if (!seen.has(k)) { seen.add(k); fresh.push([...set]); } });
+  if (fresh.length) {
+    update.dupReported = [...seen];
+    const nameOf = async u => { const p = await db.collection('players').doc(u).get(); return p.exists ? p.data().name : u; };
+    const lines = [];
+    for (const g of fresh) lines.push((await Promise.all(g.map(nameOf))).join(' & '));
+    const modDoc = await db.collection('names').doc('mathew').get();
+    const mod = modDoc.exists && all.find(d => d.uid === modDoc.data().uid);
+    if (mod) await send(mod, { title: '🕵️ Same phone, different accounts', body: lines.join('; ').slice(0, 150), tag: 'dup', url: SITE });
+    console.log('Shared phones:', lines.join('; '));
+  }
+}
+
 // ---- 4. Best on each code: +5 pts, and +10 more for being best on both codes of a day ----
 // A code closes when the next one starts. Best = cracked it in the fewest goes, then the fastest time.
 // Exact ties all get the bonus. Players on a fair-play hold can't win it. Written to the "bonus" collection,

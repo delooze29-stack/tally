@@ -261,6 +261,10 @@ a.home:active h1{transform:rotate(-1.5deg) translateY(1px)}
 .wall li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px;line-height:1.3}
 .wall.fame li{border-left:4px solid #d9a441}.wall.shame li{border-left:4px solid #9aa0a8}
 .wall .wi{font-size:22px;line-height:1}.wall small{display:block;color:var(--muted);font-size:12px}
+.fclist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fcrow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--bg)}
+.fcrow>div{flex:1;min-width:0}.fcrow b{display:block;font-size:15px}.fcrow small{display:block;font-size:12px;color:var(--muted);line-height:1.35}
+.fcrow.hot{border-left:4px solid var(--bad)}.fcrow .pt{font-weight:800;font-family:var(--mono)}
 /* ================= The Puzzle Shed look =================
    Timber walls, a painted sign for the title, a chalkboard for the board, wooden number blocks
    and paper notes for the windows. Same in light and dark mode, like the shed itself. */
@@ -1464,8 +1468,9 @@ function showBoard(tab){
   const tabList=lg?[['today','This code'],['day','Today'],['all','All time'],['avg','Average']]:[['today','Code'],['day','Today'],['all','All time'],['avg','Avg'],['me','Me']];
   const isDiv=lbScope==='__div', cur=isDiv?'__div':(lg?lg.id:'');
   const scope=`<div class="scope"><select id="lbScope" aria-label="Which table">${[['','Everyone'],['__div','🏅 Weekly divisions'],...(user?myLeagues.map(l=>[l.id,l.name]):[])].map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>${user?`<button class="btn small" id="lbLeagues" type="button">🏆 Leagues${myInvites.length?` <span class="dot">${myInvites.length}</span>`:''}</button>`:''}</div>`;
+  const modBtn=isMod()&&!isDiv?`<button class="btn small" id="lbFair" type="button" style="width:100%;margin:-4px 0 8px">🕵️ Fair-play check (only you see this)</button>`:'';
   const divBtn=isDiv?`<button class="btn divbtn back" id="lbDivBack" type="button">← Back to the leaderboard</button>`:`<button class="btn divbtn" id="lbDiv" type="button"><span>🏅 <b>Weekly divisions</b><small>Who's going up and down this week?</small></span><span aria-hidden="true">›</span></button>`;
-  const tabs=isDiv?`${inviteBanner()}${scope}${divBtn}`:`${inviteBanner()}${scope}${divBtn}<div class="tabs" role="tablist" style="--tabs:${tabList.length}">${tabList.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${lbTab===k}">${l}</button>`).join('')}</div>`;
+  const tabs=isDiv?`${inviteBanner()}${scope}${divBtn}`:`${inviteBanner()}${scope}${divBtn}${modBtn}<div class="tabs" role="tablist" style="--tabs:${tabList.length}">${tabList.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${lbTab===k}">${l}</button>`).join('')}</div>`;
   const who=user&&player?`<div class="who"><span>Playing as <strong>${esc(player.name)}</strong></span><span style="display:flex;gap:14px;white-space:nowrap"><button class="link" id="chPw">Change password</button><button class="link" id="signOut">Sign out</button></span></div>`:'';
   const lchat=lg?`<button class="btn chatbtn" id="lbChat" type="button">💬 ${esc(lg.name)} chat</button>`:'';
   openSheet(`<h2>Leaderboard</h2>${tabs}${who}<div id="lbBody"><p class="muted">Loading…</p></div>${lchat}`,sh=>{
@@ -1473,6 +1478,7 @@ function showBoard(tab){
     sh.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showBoard(b.dataset.tab)));
     const sc=sh.querySelector('#lbScope');if(sc)sc.addEventListener('change',()=>{setScope(sc.value);showBoard()});
     const lb=sh.querySelector('#lbLeagues');if(lb)lb.addEventListener('click',showLeagues);
+    const fc=sh.querySelector('#lbFair');if(fc)fc.addEventListener('click',showFairCheck);
     const dv=sh.querySelector('#lbDiv');if(dv)dv.addEventListener('click',()=>{setScope('__div');showBoard()});
     const db2=sh.querySelector('#lbDivBack');if(db2)db2.addEventListener('click',()=>{setScope('');showBoard()});
     mountInvites(sh,()=>showBoard());
@@ -1504,7 +1510,7 @@ async function fillBoard(el){
       rows=q.docs.map(d=>d.data()).filter(d=>!isHeld(lucky,d.uid)).sort((a,b)=>b.points-a.points||t(a)-t(b)||a.guesses-b.guesses)
         
         .map((d,i,arr)=>{const best=arr.filter(x=>x.won&&!tooFast(x)).sort((a,b)=>a.guesses-b.guesses||t(a)-t(b))[0];const lead=codeBack?won.has(d.uid):best&&d.won&&!tooFast(d)&&d.guesses===best.guesses&&t(d)===t(best);
-          return {uid:d.uid,name:d.name+(d.won&&d.guesses===1?' 🍀':'')+(d.clue?' 💡':'')+(lead?' ⭐':'')+(tooFast(d)?' 🚩':''),pts:d.points,meta:(d.won?`${d.guesses}/7`:'X/7')+(d.secs?` · ${fmtTime(d.secs)}`:'')}});
+          return {uid:d.uid,name:d.name+(d.won&&d.guesses===1?' 🍀':'')+(d.clue?' 💡':'')+(lead?' ⭐':'')+(tooFast(d)?' 🚩':''),pts:d.points,meta:(d.won?`${d.guesses}/7`:'X/7')+(d.secs?` · ${fmtTime(d.secs)}`:'')+(isMod()&&d.ts?` · <span class="at">${clockAt(d.ts)}</span>`:'')}});
     }else if(lbTab==='day'){
       /* Today: both of today's codes added up per player. */
       const [q,lucky,bon]=await Promise.all([db.collection('scores').where('day','in',todayKeys()).get(),loadLucky(true).catch(()=>({})),loadBonus()]);
@@ -1565,6 +1571,30 @@ async function fillBoard(el){
   el.innerHTML=html;
   el.querySelectorAll('[data-cb]').forEach(b=>b.addEventListener('click',()=>{codeBack=Math.max(0,Math.min(CODE_BACK_MAX,codeBack+(+b.dataset.cb)));el.querySelector('.codenav').style.opacity=.5;fillBoard(el)}));
   mountSignIn(el,()=>showBoard());
+}
+
+/* Moderator tools: when each score was posted, and pairs who keep finishing close together. */
+const clockAt=t=>{const d=new Date(tsMs(t));return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})};
+const CLOSE_MINS=3, CHECK_CODES=28;
+async function showFairCheck(){
+  openSheet(`<h2>🕵️ Fair-play check</h2><p class="muted" style="margin-top:-8px">Only you can see this. Pairs who finished within ${CLOSE_MINS} minutes of each other, over the last ${CHECK_CODES/2} days of codes.</p><div id="fcBody"><p class="muted">Checking…</p></div>`,async sh=>{
+    const el=sh.querySelector('#fcBody');
+    try{
+      const q=await db.collection('scores').where('day','>=',RKEY-CHECK_CODES+1).get();
+      const by={},name={},n={};
+      q.docs.forEach(d=>{const x=d.data();if(!x.ts)return;(by[x.day]=by[x.day]||[]).push(x);name[x.uid]=x.name;n[x.uid]=(n[x.uid]||0)+1});
+      const pairs={};
+      Object.values(by).forEach(list=>{for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+        const a=list[i],b=list[j],k=[a.uid,b.uid].sort().join('|'),gap=Math.abs(tsMs(a.ts)-tsMs(b.ts))/6e4;
+        const p=pairs[k]||(pairs[k]={k,both:0,close:0,gaps:[],quick:0});p.both++;
+        if(gap<=CLOSE_MINS){p.close++;p.gaps.push(gap);const later=tsMs(a.ts)>tsMs(b.ts)?a:b;if(later.won&&later.guesses<=2)p.quick++}}});
+      const list=Object.values(pairs).filter(p=>p.close>=2).sort((x,y)=>y.close/y.both-x.close/x.both||y.close-x.close).slice(0,15);
+      el.innerHTML=list.length?'<ol class="fclist">'+list.map(p=>{const [u1,u2]=p.k.split('|'),pc=Math.round(100*p.close/p.both),avg=p.gaps.reduce((a,b)=>a+b,0)/p.gaps.length;
+          return `<li class="fcrow${pc>=50?' hot':''}"><div><b>${esc(name[u1])} &amp; ${esc(name[u2])}</b><small>${p.close} of ${p.both} codes within ${CLOSE_MINS} min · avg ${avg<1?Math.round(avg*60)+'s':avg.toFixed(1)+' min'} apart${p.quick?` · ${p.quick}× the 2nd one cracked it in 1–2 goes`:''}</small></div><span class="pt">${pc}%</span></li>`}).join('')+'</ol>'+
+          `<p class="muted" style="font-size:12px">Close = finished within ${CLOSE_MINS} minutes of each other on the same code. Highlighted when it's half or more of the codes they both played. Friends who play together will show up here too, so use it as a hint, not proof. Use ‹ on the Code tab to see the exact times.</p>`
+        :'<p class="muted">Nothing stands out. No pairs keep finishing within a few minutes of each other.</p>';
+    }catch(e){console.warn(e);el.innerHTML='<p class="muted">Could not run the check.</p>'}
+  });
 }
 /* Signed-in stats come from the player's saved scores, so they're the same on every phone. */
 async function serverStats(){
