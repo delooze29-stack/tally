@@ -61,3 +61,14 @@ for (const n of (process.env.AVGFIX || '').split(',').map(s => s.trim()).filter(
   await db.collection('bonus').doc(`avgfix_${uid}`).set({ kind: 'avgfix', uid, name: n, pts: 0, round: 0, day: -1, played: -sc.length, total: -pts, ts: FV.serverTimestamp() });
   console.log(`AVGFIX ${n}: ${sc.length} cracks in 2 or fewer taken out of the average (${pts} pts).`);
 }
+// Who has taken on these players' challenges.
+for (const n of (process.env.SETTER || '').split(',').map(s => s.trim()).filter(Boolean)) {
+  const uid = await uidOf(n); if (!uid) continue;
+  const as = (await db.collection('attempts').where('setter', '==', uid).get()).docs.map(d => ({ id: d.id, ...d.data() }));
+  for (const a of as) {
+    const o = a.status !== 'done' ? 'playing' : a.won ? ((a.late ? a.pay === true : a.pay !== false) ? 'win' : 'void') : (a.late ? 'lateloss' : 'loss');
+    const who = (await db.collection('players').doc(a.uid).get()).data() || {};
+    const ts = a.ts && a.ts.toDate ? a.ts.toDate().toISOString().slice(0, 16) : '';
+    console.log(`SET ${n}: ${who.name || a.uid} ${o}, ${(a.g || []).length} goes, stake ${a.stake}, ${ts}, ch ${a.id.split('_')[0]}`);
+  }
+}

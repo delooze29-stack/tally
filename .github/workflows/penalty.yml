@@ -24,6 +24,9 @@ on:
       avgfix:
         description: 'Take 2-goes cracks out of these players averages (optional)'
         required: false
+      setter:
+        description: 'Show who took on these players challenges (optional)'
+        required: false
       report:
         description: 'Just show these players totals (optional)'
         required: false
@@ -51,4 +54,5 @@ jobs:
           REPORT: ${{ github.event.inputs.report }}
           VOID: ${{ github.event.inputs.void }}
           AVGFIX: ${{ github.event.inputs.avgfix }}
+          SETTER: ${{ github.event.inputs.setter }}
         run: node penalty.mjs
