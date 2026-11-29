@@ -35,3 +35,14 @@ if (process.env.REPORT) {
     console.log(`REPORT ${n}: total ${p.total}, bonus docs ${b.length}, bonus sum ${b.reduce((t, x) => t + (x.pts || 0), 0)}, penalties ${b.filter(x => x.kind === 'penalty').map(x => x.pts).join(',') || 'none'}`);
   }
 }
+if (process.env.REPORT) {
+  for (const n of process.env.REPORT.split(',').map(s => s.trim())) {
+    const uid = await uidOf(n); if (!uid) continue;
+    const as = (await db.collection('attempts').where('uid', '==', uid).get()).docs.map(d => ({ id: d.id, ...d.data() }));
+    for (const a of as) {
+      const o = a.status !== 'done' ? 'playing' : a.won ? ((a.late ? a.pay === true : a.pay !== false) ? 'win' : 'void') : (a.late ? 'lateloss' : 'loss');
+      const ch = (await db.collection('challenges').doc(a.ch || a.id.split('_')[0]).get()).data() || {};
+      console.log(`ATT ${n} vs ${ch.setterName || a.setterName || '?'}: ${o}, ${(a.g || []).length} goes, stake ${a.stake}, id ${a.id}`);
+    }
+  }
+}
