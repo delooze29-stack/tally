@@ -18,6 +18,9 @@ on:
       reason:
         description: 'Reason (kept with the record)'
         required: false
+      report:
+        description: 'Just show these players\' totals (optional)'
+        required: false
 
 jobs:
   penalty:
@@ -39,4 +42,5 @@ jobs:
           POINTS: ${{ github.event.inputs.points }}
           DEMOTE: ${{ github.event.inputs.demote }}
           REASON: ${{ github.event.inputs.reason }}
+          REPORT: ${{ github.event.inputs.report }}
         run: node penalty.mjs

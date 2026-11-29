@@ -26,3 +26,12 @@ if (demote.length) {
     else console.log(`${demote.join(', ')} not in this week's Division 1.`);
   }
 }
+// Report: what each named player's All time is made of.
+if (process.env.REPORT) {
+  for (const n of process.env.REPORT.split(',').map(s => s.trim())) {
+    const uid = await uidOf(n); if (!uid) continue;
+    const p = (await db.collection('players').doc(uid).get()).data() || {};
+    const b = (await db.collection('bonus').where('uid', '==', uid).get()).docs.map(d => d.data());
+    console.log(`REPORT ${n}: total ${p.total}, bonus docs ${b.length}, bonus sum ${b.reduce((t, x) => t + (x.pts || 0), 0)}, penalties ${b.filter(x => x.kind === 'penalty').map(x => x.pts).join(',') || 'none'}`);
+  }
+}
