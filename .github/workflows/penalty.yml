@@ -18,6 +18,9 @@ on:
       reason:
         description: 'Reason (kept with the record)'
         required: false
+      void:
+        description: 'Challenge results to void, by id (optional)'
+        required: false
       report:
         description: 'Just show these players totals (optional)'
         required: false
@@ -43,4 +46,5 @@ jobs:
           DEMOTE: ${{ github.event.inputs.demote }}
           REASON: ${{ github.event.inputs.reason }}
           REPORT: ${{ github.event.inputs.report }}
+          VOID: ${{ github.event.inputs.void }}
         run: node penalty.mjs

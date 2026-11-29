@@ -46,3 +46,10 @@ if (process.env.REPORT) {
     }
   }
 }
+// Void challenge results (attempt ids): no points either way, the setter gets their stake back.
+for (const id of (process.env.VOID || '').split(',').map(s => s.trim()).filter(Boolean)) {
+  const ref = db.collection('attempts').doc(id), d = await ref.get();
+  if (!d.exists) { console.log(`::warning::No challenge result ${id}.`); continue; }
+  await ref.update({ pay: false, voided: 'moderator' });
+  console.log(`Voided: ${d.data().name || d.data().uid} vs ${d.data().setterName || d.data().setter}, stake ${d.data().stake}.`);
+}
