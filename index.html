@@ -888,6 +888,25 @@ async function fillLeagueChat(el,id,name){
 }
 
 /* ---------- Change password ---------- */
+// Private notes from the moderator: notes.json lists who each note is for as a hash of the
+// nickname, so the file never shows names. Each note shows once, the next time they open the game.
+async function checkNotes(tries=0){
+  try{
+    if(!player||!window.crypto||!crypto.subtle)return;
+    if(modal){if(tries<20)setTimeout(()=>checkNotes(tries+1),3000);return}
+    const r=await fetch('notes.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const list=(await r.json()).notes||[];
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tally:'+slug(player.name)));
+    const h=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const seen=(store.get('tally.notesSeen')||[]);
+    const n=list.find(x=>(x.to||[]).includes(h)&&!seen.includes(x.id));if(!n)return;
+    openSheet(`<h2>${esc(n.title)}</h2>${(n.text||[]).map(t=>`<p>${esc(t).replace('{name}','<b>'+esc(player.name)+'</b>')}</p>`).join('')}
+      <p class="muted">From Mathew, The Puzzle Shed · <a href="https://thepuzzleshed.com/rules.html" target="_blank" rel="noopener">House rules</a></p>
+      <button class="btn primary" id="noteOk" style="flex:none;height:auto;min-height:48px;margin-top:6px">OK, understood</button>`,sh=>{
+      sh.querySelector('#noteOk').onclick=()=>{seen.push(n.id);store.set('tally.notesSeen',seen);closeSheet()};
+    });
+  }catch(e){console.warn(e)}
+}
 function showChangePw(){
   openSheet(`<h2>Change password</h2>
     <form class="form" id="cpForm" novalidate>
@@ -2010,7 +2029,7 @@ document.addEventListener('keydown',e=>{
 
 buildKeypad();startDaily();
 if(IS_BETA)$('betaTag').hidden=false;
-if(auth)auth.onAuthStateChanged(async u=>{user=u;if(!u)player=null;boardLeaguesLoaded=false;try{await switchUser()}catch(e){console.warn(e)}authReadyResolve();if(u)loadLeagues().catch(e=>console.warn(e));else{myLeagues=[];myInvites=[]}if(u)setTimeout(maybeAskPush,1500)});
+if(auth)auth.onAuthStateChanged(async u=>{user=u;if(!u)player=null;boardLeaguesLoaded=false;try{await switchUser()}catch(e){console.warn(e)}authReadyResolve();if(u)loadLeagues().catch(e=>console.warn(e));else{myLeagues=[];myInvites=[]}if(u)setTimeout(maybeAskPush,1500);if(u)setTimeout(checkNotes,4000)});
 else authReadyResolve();
 const link=/^#c([A-Za-z0-9]{10,40})$/.exec(location.hash);
 const hashView=location.hash==='#mine'?'mine':location.hash==='#leagues'?'leagues':location.hash==='#chat'?'chat':location.hash==='#divisions'?'divisions':'';

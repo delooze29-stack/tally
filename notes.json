@@ -1,0 +1,18 @@
+{
+ "notes": [
+  {
+   "id": "fair-2026-11-29",
+   "to": [
+    "fcfdba719c5f24975a9101497f94654acafe71c104fc12ba0fcc9151caa13b13",
+    "6b1e995305c6a4eaf8edd946df0c8f1d710a9c920dc39730c6132caaefa845c2"
+   ],
+   "title": "A note about your results",
+   "text": [
+    "Hi {name},",
+    "We've spotted a pattern in your recent results that we're now looking at more closely.",
+    "Tally is one account per person, and each code should be cracked on your own. Sharing answers, or playing on more than one account, isn't allowed under the house rules and can mean bonus points are taken away.",
+    "If there's an innocent explanation, just let me know in the chat. Thanks for playing."
+   ]
+  }
+ ]
+}
