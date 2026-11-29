@@ -1314,8 +1314,9 @@ async function fillDivisions(el){
   const ord=(p,q)=>q.pts-p.pts||q.codes-p.codes||p.name.localeCompare(q.name);
   const ids=new Set(W.div1.map(p=>p.uid));
   const d1=W.div1.map(p=>({...row(p.uid,p.name)})).sort(ord), d2=Object.values(t).filter(p=>!ids.has(p.uid)&&p.codes>0).sort(ord);
+  const barred=new Set(W.barred||[]), upUid=(d2.find(p=>!barred.has(p.uid))||{}).uid;
   const list=(rows,zone)=>'<ol class="board-list">'+rows.map((r,i)=>{
-      const tag=zone==='d1'&&i===rows.length-1&&rows.length>=DIV1_SIZE&&d2.length?'<span class="zone down" title="Relegation">▼</span>':zone==='d2'&&i===0?'<span class="zone up" title="Promotion">▲</span>':'';
+      const tag=zone==='d1'&&i===rows.length-1&&rows.length>=DIV1_SIZE&&d2.length?'<span class="zone down" title="Relegation">▼</span>':zone==='d2'&&r.uid===upUid?'<span class="zone up" title="Promotion">▲</span>':'';
       return `<li class="${user&&r.uid===user.uid?'me':''}"><span class="pos">${i+1}</span><span class="nm">${esc(r.name)}${tag}</span><span class="gs">${r.codes} code${r.codes===1?'':'s'}${r.stars?` · ⭐${r.stars}`:''}</span><span class="pt">${r.pts}</span></li>`}).join('')+'</ol>';
   const mv=W.moves?`<p class="muted" style="font-size:13px;margin:0">Last week: <b>▲ ${esc(W.moves.promoted.name)}</b> promoted, <b>▼ ${esc(W.moves.relegated.name)}</b> relegated.</p>`:'';
   el.innerHTML=`<p class="muted" style="font-size:13px;margin:0">This week's points (Monday to Sunday), including ⭐ bonuses. On Monday morning the bottom of Division 1 swaps with the top of Division 2.</p>${mv}

@@ -22,7 +22,7 @@ if (demote.length) {
   if (doc.exists) {
     const ids = new Set(); for (const n of demote) { const u = await uidOf(n); if (u) ids.add(u); }
     const div1 = doc.data().div1.filter(p => !ids.has(p.uid));
-    if (div1.length < doc.data().div1.length) { await ref.update({ div1 }); console.log(`Taken out of this week's Division 1: ${demote.join(', ')}.`); }
+    if (div1.length < doc.data().div1.length || ids.size) { await ref.update({ div1, barred: FV.arrayUnion(...ids) }); console.log(`Taken out of this week's Division 1: ${demote.join(', ')}.`); }
     else console.log(`${demote.join(', ')} not in this week's Division 1.`);
   }
 }

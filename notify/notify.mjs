@@ -283,7 +283,7 @@ if (!(await wkRef.get()).exists) {
     for (const p of fill) { if (div1.length >= DIV1) break; div1.push({ uid: p.uid, name: p.name }); }
     console.log('Kept out of Division 1 by the moderator:', [...barred].length, 'player(s).');
   }
-  await wkRef.set({ week: wkNow, div1, moves, created: FV.serverTimestamp() });
+  await wkRef.set({ week: wkNow, div1, moves, barred: [...barred], created: FV.serverTimestamp() });
   console.log(`Week ${wkNow} divisions: ${div1.map(p => p.name).join(', ')}${moves ? ` (up: ${moves.promoted.name}, down: ${moves.relegated.name})` : ''}.`);
 }
 
