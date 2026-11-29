@@ -21,6 +21,9 @@ on:
       void:
         description: 'Challenge results to void, by id (optional)'
         required: false
+      avgfix:
+        description: 'Take 2-goes cracks out of these players averages (optional)'
+        required: false
       report:
         description: 'Just show these players totals (optional)'
         required: false
@@ -47,4 +50,5 @@ jobs:
           REASON: ${{ github.event.inputs.reason }}
           REPORT: ${{ github.event.inputs.report }}
           VOID: ${{ github.event.inputs.void }}
+          AVGFIX: ${{ github.event.inputs.avgfix }}
         run: node penalty.mjs

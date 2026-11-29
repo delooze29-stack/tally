@@ -1281,7 +1281,7 @@ async function leagueAllTime(lg,lucky,mode){
   const snaps=await Promise.all(chunks.map(c=>db.collection('scores').where('uid','in',c).get()));
   const tot={};ids.forEach(u=>tot[u]={uid:u,name:(joined[u]||{}).name||'Player',pts:0,played:0,won:0,goes:0});
   const ms=t=>t&&t.toMillis?t.toMillis():(t&&t.seconds?t.seconds*1000:0);
-  snaps.forEach(q=>q.docs.forEach(d=>{const x=d.data(),p=tot[x.uid];if(!p)return;if(ms(x.ts)<((joined[x.uid]||{}).joined||0))return;
+  snaps.forEach(q=>q.docs.forEach(d=>{const x=d.data(),p=tot[x.uid];if(!p)return;if(mode==='avg'&&x.void)return;if(ms(x.ts)<((joined[x.uid]||{}).joined||0))return;
     p.pts+=x.points||0;p.played++;if(x.won){p.won++;p.goes+=x.guesses||0}if(x.name)p.name=x.name}));
   const avg=p=>p.won?p.goes/p.won:99;
   if(mode!=='avg'){const bon=await loadBonus();ids.forEach(u=>{const p=tot[u];if(p){p.pts+=bonusSum(u,bon,(joined[u]||{}).joined||0);p.stars=bon.filter(b=>b.uid===u&&b.kind==='code'&&tsMs(b.ts)>=((joined[u]||{}).joined||0)).length}})}
@@ -1547,9 +1547,10 @@ async function fillBoard(el){
         .map(p=>({uid:p.uid,name:p.name+(p.lucky?' 🍀':'')+(p.clue?' 💡':'')+(p.star?' ⭐'.repeat(p.star):''),pts:p.pts,meta:`${p.codes} code${p.codes>1?'s':''}`+(p.timed&&p.secs?` · ${fmtTime(p.secs)}`:'')}));
     }else if(lbTab==='avg'){
       /* Everyone's average: points per code from each player's running totals (cheap: one read per player). */
-      const [q,lucky]=await Promise.all([db.collection('players').orderBy('total','desc').limit(300).get(),loadLucky().catch(()=>({}))]);
+      const [q,lucky,bon]=await Promise.all([db.collection('players').orderBy('total','desc').limit(300).get(),loadLucky().catch(()=>({})),loadBonus()]);
       held=q.docs.filter(d=>isHeld(lucky,d.id)).length;
-      const ps=q.docs.map(d=>({uid:d.id,...d.data()})).filter(d=>!isHeld(lucky,d.uid)&&d.played>0);
+      const fix={};bon.filter(b=>b.kind==='avgfix').forEach(b=>fix[b.uid]=b);
+      const ps=q.docs.map(d=>{const p={uid:d.id,...d.data()},f=fix[d.id];if(f){p.total=Math.max(0,p.total+(f.total||0));p.played=Math.max(0,p.played+(f.played||0))}return p}).filter(d=>!isHeld(lucky,d.uid)&&d.played>0);
       const per=p=>p.total/p.played, ok=p=>p.played>=EV_AVG_MIN;
       rows=ps.filter(ok).sort((a,b)=>per(b)-per(a)||b.played-a.played).slice(0,50)
         .map(p=>({uid:p.uid,name:p.name,pts:per(p).toFixed(1),meta:`${p.played} played`}));

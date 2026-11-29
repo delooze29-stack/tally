@@ -53,3 +53,11 @@ for (const id of (process.env.VOID || '').split(',').map(s => s.trim()).filter(B
   await ref.update({ pay: false, voided: 'moderator' });
   console.log(`Voided: ${d.data().name || d.data().uid} vs ${d.data().setterName || d.data().setter}, stake ${d.data().stake}.`);
 }
+// Average fix: take every 2-goes-or-fewer crack out of these players' averages.
+for (const n of (process.env.AVGFIX || '').split(',').map(s => s.trim()).filter(Boolean)) {
+  const uid = await uidOf(n); if (!uid) continue;
+  const sc = (await db.collection('scores').where('uid', '==', uid).get()).docs.filter(d => d.data().won && d.data().guesses <= 2);
+  let pts = 0; for (const d of sc) { pts += d.data().points || 0; await d.ref.update({ void: true }); }
+  await db.collection('bonus').doc(`avgfix_${uid}`).set({ kind: 'avgfix', uid, name: n, pts: 0, round: 0, day: -1, played: -sc.length, total: -pts, ts: FV.serverTimestamp() });
+  console.log(`AVGFIX ${n}: ${sc.length} cracks in 2 or fewer taken out of the average (${pts} pts).`);
+}
