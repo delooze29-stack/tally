@@ -265,7 +265,7 @@ a.home:active h1{transform:rotate(-1.5deg) translateY(1px)}
 .fclist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .fcrow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--bg)}
 .fcrow>div{flex:1;min-width:0}.fcrow b{display:block;font-size:15px}.fcrow small{display:block;font-size:12px;color:var(--muted);line-height:1.35}
-.fcrow.hot{border-left:4px solid var(--bad)}.fcrow .pt{font-weight:800;font-family:var(--mono)}
+.fcrow.warn{border-left:4px solid #d8a31c}.fcrow.hot{border-left:4px solid var(--bad)}.fcrow .pt{font-weight:800;font-family:var(--mono)}
 /* ================= The Puzzle Shed look =================
    Timber walls, a painted sign for the title, a chalkboard for the board, wooden number blocks
    and paper notes for the windows. Same in light and dark mode, like the shed itself. */
@@ -1535,7 +1535,7 @@ function showBoard(tab){
     sh.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showBoard(b.dataset.tab)));
     const sc=sh.querySelector('#lbScope');if(sc)sc.addEventListener('change',()=>{setScope(sc.value);showBoard()});
     const lb=sh.querySelector('#lbLeagues');if(lb)lb.addEventListener('click',showLeagues);
-    const fc=sh.querySelector('#lbFair');if(fc)fc.addEventListener('click',showFairCheck);
+    const fc=sh.querySelector('#lbFair');if(fc)fc.addEventListener('click',()=>showFairCheck(0));
     const dv=sh.querySelector('#lbDiv');if(dv)dv.addEventListener('click',()=>{setScope('__div');showBoard()});
     const db2=sh.querySelector('#lbDivBack');if(db2)db2.addEventListener('click',()=>{setScope('');showBoard()});
     mountInvites(sh,()=>showBoard());
@@ -1635,13 +1635,26 @@ async function fillBoard(el){
 /* Moderator tools: when each score was posted, and pairs who keep finishing close together. */
 const clockAt=t=>{const d=new Date(tsMs(t));return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})};
 const CLOSE_MINS=3, CHECK_CODES=28;
-async function showFairCheck(){
-  openSheet(`<h2>🕵️ Fair-play check</h2><p class="muted" style="margin-top:-8px">Only you can see this. Pairs who finished within ${CLOSE_MINS} minutes of each other, over the last ${CHECK_CODES/2} days of codes.</p><div id="fcBody"><p class="muted">Checking…</p></div>`,async sh=>{
+/* The check runs a calendar month at a time (1st to the end of the month), so it starts fresh each month. */
+const FC_WARN=70, FC_HOT=80;
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function monthRounds(back){
+  const p=londonParts(new Date());let y=p.y,m=p.m-1-back;while(m<0){m+=12;y--}
+  const first=roundAt(new Date(Date.UTC(y,m,1,12))), next=roundAt(new Date(Date.UTC(m===11?y+1:y,(m+1)%12,1,12)));
+  return {a:R_BASE+Math.max(1,first),b:R_BASE+next-1,label:`${MONTHS[m]} ${y}`};
+}
+async function showFairCheck(back=0){
+  const M=monthRounds(back), ended=back>0;
+  openSheet(`<h2>🕵️ Fair-play check</h2><p class="muted" style="margin-top:-8px">Only you can see this. Pairs who finished within ${CLOSE_MINS} minutes of each other on the same code. It starts fresh on the 1st of each month.</p>
+    <div class="codenav"><button type="button" class="icon" id="fcPrev" ${M.a<=R_BASE+1?'disabled':''} aria-label="Previous month">‹</button><div><b>${M.label}</b><small>${ended?'whole month':'so far this month'}</small></div><button type="button" class="icon" id="fcNext" ${back?'':'disabled'} aria-label="Next month">›</button></div>
+    <div id="fcBody"><p class="muted">Checking…</p></div>`,async sh=>{
+    sh.querySelector('#fcPrev').onclick=()=>showFairCheck(back+1);
+    sh.querySelector('#fcNext').onclick=()=>back&&showFairCheck(back-1);
     const el=sh.querySelector('#fcBody');
     try{
-      const q=await db.collection('scores').where('day','>=',RKEY-CHECK_CODES+1).get();
-      const by={},name={},n={};
-      q.docs.forEach(d=>{const x=d.data();if(!x.ts)return;(by[x.day]=by[x.day]||[]).push(x);name[x.uid]=x.name;n[x.uid]=(n[x.uid]||0)+1});
+      const q=await db.collection('scores').where('day','>=',M.a).where('day','<=',Math.min(M.b,RKEY)).get();
+      const by={},name={};
+      q.docs.forEach(d=>{const x=d.data();if(!x.ts)return;(by[x.day]=by[x.day]||[]).push(x);name[x.uid]=x.name});
       const pairs={};
       Object.values(by).forEach(list=>{for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
         const a=list[i],b=list[j],k=[a.uid,b.uid].sort().join('|'),gap=Math.abs(tsMs(a.ts)-tsMs(b.ts))/6e4;
@@ -1649,9 +1662,9 @@ async function showFairCheck(){
         if(gap<=CLOSE_MINS){p.close++;p.gaps.push(gap);const later=tsMs(a.ts)>tsMs(b.ts)?a:b;if(later.won&&later.guesses<=2)p.quick++}}});
       const list=Object.values(pairs).filter(p=>p.close>=2).sort((x,y)=>y.close/y.both-x.close/x.both||y.close-x.close).slice(0,15);
       el.innerHTML=list.length?'<ol class="fclist">'+list.map(p=>{const [u1,u2]=p.k.split('|'),pc=Math.round(100*p.close/p.both),avg=p.gaps.reduce((a,b)=>a+b,0)/p.gaps.length;
-          return `<li class="fcrow${pc>=50?' hot':''}"><div><b>${esc(name[u1])} &amp; ${esc(name[u2])}</b><small>${p.close} of ${p.both} codes within ${CLOSE_MINS} min · avg ${avg<1?Math.round(avg*60)+'s':avg.toFixed(1)+' min'} apart${p.quick?` · ${p.quick}× the 2nd one cracked it in 1–2 goes`:''}</small></div><span class="pt">${pc}%</span></li>`}).join('')+'</ol>'+
-          `<p class="muted" style="font-size:12px">Close = finished within ${CLOSE_MINS} minutes of each other on the same code. Highlighted when it's half or more of the codes they both played. Friends who play together will show up here too, so use it as a hint, not proof. Use ‹ on the Code tab to see the exact times.</p>`
-        :'<p class="muted">Nothing stands out. No pairs keep finishing within a few minutes of each other.</p>';
+          return `<li class="fcrow${pc>=FC_HOT?' hot':pc>=FC_WARN?' warn':''}"><div><b>${esc(name[u1])} &amp; ${esc(name[u2])}</b><small>${p.close} of ${p.both} codes within ${CLOSE_MINS} min · avg ${avg<1?Math.round(avg*60)+'s':avg.toFixed(1)+' min'} apart${p.quick?` · ${p.quick}× the 2nd one cracked it in 1–2 goes`:''}</small></div><span class="pt">${pc}%</span></li>`}).join('')+'</ol>'+
+          `<p class="muted" style="font-size:12px">Close = finished within ${CLOSE_MINS} minutes of each other on the same code. Amber at ${FC_WARN}% or more (worth a warning), red at ${FC_HOT}% or more. Friends who play together will show up here too, so check the exact times with ‹ on the Code tab.</p>`
+        :`<p class="muted">Nothing stands out${ended?' for that month':' so far this month'}. No pairs keep finishing within a few minutes of each other.</p>`;
     }catch(e){console.warn(e);el.innerHTML='<p class="muted">Could not run the check.</p>'}
   });
 }
