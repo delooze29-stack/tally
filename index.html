@@ -1364,7 +1364,9 @@ async function fillDivisions(el){
 async function fillWalls(box,w,bon,lucky,when='last week'){
   if(!box)return;
   const [a,b]=weekRounds(w);
-  const sc=(await db.collection('scores').where('day','>=',a).where('day','<=',b).get()).docs.map(d=>d.data()).filter(x=>!isHeld(lucky,x.uid));
+  /* Anyone given a cheating penalty is left off the walls for that week and every week before it. */
+  const banned=new Set(bon.filter(x=>x.kind==='penalty'&&weekOfDay(Math.floor((roundAt(new Date(tsMs(x.ts)||Date.now()))-1)/2))>=w).map(x=>x.uid));
+  const sc=(await db.collection('scores').where('day','>=',a).where('day','<=',b).get()).docs.map(d=>d.data()).filter(x=>!isHeld(lucky,x.uid)&&!banned.has(x.uid));
   if(!sc.length){box.innerHTML='';return}
   const P={};const pl=(uid,name)=>P[uid]||(P[uid]={uid,name,pts:0,codes:0,won:0,goes:0,miss:0,clue:0,stars:0});
   sc.forEach(x=>{const p=pl(x.uid,x.name);p.pts+=x.points||0;p.codes++;if(x.won){p.won++;p.goes+=x.guesses}else p.miss++;if(x.clue)p.clue++});
