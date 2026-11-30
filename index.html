@@ -253,6 +253,7 @@ a.home:active h1{transform:rotate(-1.5deg) translateY(1px)}
 .divbtn b{font-size:15px}.divbtn small{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:1px}
 .divbtn>span:last-child{font-size:24px;color:var(--muted)}
 .divbtn.back{justify-content:center;background:var(--surface);border-color:var(--line);font-weight:700}
+.champ{margin-left:5px;font-size:.95em}.champline{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:linear-gradient(#fff6d8,#fbe9b0);border:1px solid #e2c36a;font-size:14px;color:#3b2a10}
 .codenav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;padding:6px;border-radius:10px;background:var(--bg)}
 .codenav>div{text-align:center;line-height:1.25}.codenav b{font-size:14px}.codenav small{display:block;font-size:12px;color:var(--muted)}
 .codenav .icon{width:36px;height:36px;font-size:22px;line-height:1;display:grid;place-items:center;flex:none}.codenav .icon:disabled{opacity:.3}
@@ -1300,13 +1301,11 @@ async function leagueAllTime(lg,lucky,mode){
 
 /* Weekly divisions: Division 1 is 5 players; Division 2 is everyone else who plays that week.
    Each Monday at 6am the bottom of Division 1 swaps with the top of Division 2. */
-async function fillDivisions(el){
-  const wk=weekNow(),[a,b]=weekRounds(wk);
-  let doc,sc,bon,lucky;
-  try{[doc,sc,bon,lucky]=await Promise.all([db.collection('weekly').doc('w'+wk).get(),
-      db.collection('scores').where('day','>=',a).where('day','<=',b).get(),loadBonus(true),loadLucky().catch(()=>({}))]);}
-  catch(e){console.warn(e);el.innerHTML=e&&e.code==='permission-denied'?'<p class="muted">The weekly divisions are being switched on. Check back soon.</p>':'<p class="muted">Could not load the divisions. Check your connection.</p>';return}
-  if(!doc.exists){el.innerHTML='<p class="muted">The weekly divisions are being set up. Check back in a few minutes.</p>';return}
+/* One week's division tables: Division 1 from the weekly doc, Division 2 = everyone else who played. */
+async function weekData(wk,bon,lucky){
+  const [a,b]=weekRounds(wk);
+  const [doc,sc]=await Promise.all([db.collection('weekly').doc('w'+wk).get(),db.collection('scores').where('day','>=',a).where('day','<=',b).get()]);
+  if(!doc.exists)return null;
   const W=doc.data(),t={};
   const row=(uid,name)=>t[uid]||(t[uid]={uid,name,pts:0,codes:0,stars:0});
   sc.docs.forEach(d=>{const x=d.data();if(isHeld(lucky,x.uid))return;const r=row(x.uid,x.name);r.pts+=x.points||0;r.codes++});
@@ -1314,19 +1313,55 @@ async function fillDivisions(el){
   const ord=(p,q)=>q.pts-p.pts||q.codes-p.codes||p.name.localeCompare(q.name);
   const ids=new Set(W.div1.map(p=>p.uid));
   const d1=W.div1.map(p=>({...row(p.uid,p.name)})).sort(ord), d2=Object.values(t).filter(p=>!ids.has(p.uid)&&p.codes>0).sort(ord);
+  return {W,d1,d2};
+}
+/* The current champion: whoever finished top of Division 1 last week. */
+let champ=null, champAt=0;
+async function loadChampion(){
+  if(champAt&&Date.now()-champAt<10*60e3)return champ;
+  try{const [bon,lucky]=await Promise.all([loadBonus(),loadLucky().catch(()=>({}))]);
+    const d=await weekData(weekNow()-1,bon,lucky);champ=d&&d.d1[0]&&d.d1[0].pts>0?{uid:d.d1[0].uid,name:d.d1[0].name,week:weekNow()-1}:null}
+  catch(e){console.warn(e)}
+  champAt=Date.now();return champ;
+}
+const champTag=uid=>champ&&uid===champ.uid?'<span class="champ" title="Champion: top of Division 1 last week">🏆</span>':'';
+const weekLabel=w=>{const [a,b]=weekRounds(w);return `${codeLabel(a-R_BASE).split(' ').slice(0,3).join(" ")} – ${codeLabel(b-R_BASE).split(' ').slice(0,3).join(' ')}`};
+let divBack=0;
+async function fillDivisions(el){
+  const wk=weekNow()-divBack;
+  let D,bon,lucky,next=null;
+  try{[bon,lucky]=await Promise.all([loadBonus(true),loadLucky().catch(()=>({}))]);
+      [D,next]=await Promise.all([weekData(wk,bon,lucky),divBack?db.collection('weekly').doc('w'+(wk+1)).get():null]);
+      if(!divBack)await loadChampion();}
+  catch(e){console.warn(e);el.innerHTML=e&&e.code==='permission-denied'?'<p class="muted">The weekly divisions are being switched on. Check back soon.</p>':'<p class="muted">Could not load the divisions. Check your connection.</p>';return}
+  if(!D){if(divBack){divBack--;return fillDivisions(el)}el.innerHTML='<p class="muted">The weekly divisions are being set up. Check back in a few minutes.</p>';return}
+  const {W,d1,d2}=D, past=divBack>0, nm=next&&next.exists?next.data().moves:null;
   const barred=new Set(W.barred||[]), upUid=(d2.find(p=>!barred.has(p.uid))||{}).uid;
+  const winner=past&&d1[0]&&d1[0].pts>0?d1[0].uid:null;
   const list=(rows,zone)=>'<ol class="board-list">'+rows.map((r,i)=>{
-      const tag=zone==='d1'&&i===rows.length-1&&rows.length>=DIV1_SIZE&&d2.length?'<span class="zone down" title="Relegation">▼</span>':zone==='d2'&&r.uid===upUid?'<span class="zone up" title="Promotion">▲</span>':'';
+      let tag='';
+      if(past){if(r.uid===winner)tag='<span class="champ" title="Champion">🏆</span>';
+        if(nm&&nm.relegated&&nm.relegated.uid===r.uid)tag+='<span class="zone down" title="Relegated">▼</span>';
+        if(nm&&nm.promoted&&nm.promoted.uid===r.uid)tag+='<span class="zone up" title="Promoted">▲</span>';}
+      else{tag=champTag(r.uid)+(zone==='d1'&&i===rows.length-1&&rows.length>=DIV1_SIZE&&d2.length?'<span class="zone down" title="Relegation">▼</span>':zone==='d2'&&r.uid===upUid?'<span class="zone up" title="Promotion">▲</span>':'');}
       return `<li class="${user&&r.uid===user.uid?'me':''}"><span class="pos">${i+1}</span><span class="nm">${esc(r.name)}${tag}</span><span class="gs">${r.codes} code${r.codes===1?'':'s'}${r.stars?` · ⭐${r.stars}`:''}</span><span class="pt">${r.pts}</span></li>`}).join('')+'</ol>';
-  const mv=W.moves?`<p class="muted" style="font-size:13px;margin:0">Last week: <b>▲ ${esc(W.moves.promoted.name)}</b> promoted, <b>▼ ${esc(W.moves.relegated.name)}</b> relegated.</p>`:'';
-  el.innerHTML=`<p class="muted" style="font-size:13px;margin:0">This week's points (Monday to Sunday), including ⭐ bonuses. On Monday morning the bottom of Division 1 swaps with the top of Division 2.</p>${mv}
+  const mv=!past&&W.moves?`<p class="muted" style="font-size:13px;margin:0">Last week: <b>▲ ${esc(W.moves.promoted.name)}</b> promoted, <b>▼ ${esc(W.moves.relegated.name)}</b> relegated.</p>`:'';
+  const ch=!past&&champ?`<p class="champline">🏆 Current champion: <b>${esc(champ.name)}</b>, top of Division 1 last week.</p>`:past&&winner?`<p class="champline">🏆 Champion: <b>${esc(d1[0].name)}</b> with ${d1[0].pts} pts.</p>`:'';
+  const nav=`<div class="codenav"><button type="button" class="icon" data-wb="1" aria-label="Previous week">‹</button>
+      <div><b>${past?(divBack===1?'Last week':`Week of ${weekLabel(wk).split(' – ')[0]}`):'This week'}</b><small>${weekLabel(wk)}${past?' · final':' · still going'}</small></div>
+      <button type="button" class="icon" data-wb="-1" ${divBack?'':'disabled'} aria-label="Next week">›</button></div>`;
+  el.innerHTML=`${nav}${ch}<p class="muted" style="font-size:13px;margin:0">${past?'Final points for that week (Monday to Sunday), including ⭐ bonuses.':'This week\'s points (Monday to Sunday), including ⭐ bonuses. On Monday morning the bottom of Division 1 swaps with the top of Division 2, and the top of Division 1 becomes champion.'}</p>${mv}
     <div class="label" style="margin-top:12px">🏅 Division 1</div>${list(d1,'d1')}
-    <div class="label" style="margin-top:14px">Division 2</div>${d2.length?list(d2,'d2'):'<p class="muted">Nobody else has played this week yet.</p>'}
-    <div id="walls"><p class="muted" style="margin-top:16px">Loading last week's walls…</p></div>`;
-  fillWalls(el.querySelector('#walls'),wk-1,bon,lucky).catch(e=>{console.warn(e);const w=el.querySelector('#walls');if(w)w.innerHTML=''});
+    <div class="label" style="margin-top:14px">Division 2</div>${d2.length?list(d2,'d2'):`<p class="muted">${past?'Nobody else played that week.':'Nobody else has played this week yet.'}</p>`}
+    <div id="walls"><p class="muted" style="margin-top:16px">Loading the walls…</p></div>`;
+  el.querySelectorAll('[data-wb]').forEach(b=>b.onclick=async()=>{
+    const go=divBack+(+b.dataset.wb);if(go<0)return;
+    if(go>divBack){const ex=await db.collection('weekly').doc('w'+(weekNow()-go)).get().catch(()=>null);if(!ex||!ex.exists){b.disabled=true;b.title='No earlier weeks yet';return}}
+    divBack=go;el.style.opacity=.6;await fillDivisions(el);el.style.opacity=1});
+  fillWalls(el.querySelector('#walls'),past?wk:wk-1,bon,lucky,past?'that week':'last week').catch(e=>{console.warn(e);const w=el.querySelector('#walls');if(w)w.innerHTML=''});
 }
 /* Last week's Wall of Fame and (light-hearted) Wall of Shame, worked out from that week's scores. */
-async function fillWalls(box,w,bon,lucky){
+async function fillWalls(box,w,bon,lucky,when='last week'){
   if(!box)return;
   const [a,b]=weekRounds(w);
   const sc=(await db.collection('scores').where('day','>=',a).where('day','<=',b).get()).docs.map(d=>d.data()).filter(x=>!isHeld(lucky,x.uid));
@@ -1348,8 +1383,8 @@ async function fillWalls(box,w,bon,lucky){
     card('📅','Ever-present',ev&&names(ev),ev&&`${ev[0].codes} codes played`)].join('');
   const shame=[card('🐢','Slowest crack',slow&&esc(slow.name),slow&&`${fmtTime(slow.secs)} on code No. ${slow.day-R_BASE}`),card('💥','Most misses',ms&&names(ms),ms&&`${ms[0].miss} X/7${ms[0].miss>1?'s':''}`),
     card('💡','Clue addict',cl&&names(cl),cl&&`${cl[0].clue} clue${cl[0].clue>1?'s':''} bought`),card('🥄','Wooden spoon',lw&&names(lw),lw&&`${lw[0].pts} pts from ${lw[0].codes} codes`)].join('');
-  box.innerHTML=`<div class="label" style="margin-top:18px">🏛️ Wall of Fame: last week</div><ul class="wall fame">${fame}</ul>
-    ${shame?`<div class="label" style="margin-top:14px">🙈 Wall of Shame: last week</div><ul class="wall shame">${shame}</ul>`:''}`;
+  box.innerHTML=`<div class="label" style="margin-top:18px">🏛️ Wall of Fame: ${when}</div><ul class="wall fame">${fame}</ul>
+    ${shame?`<div class="label" style="margin-top:14px">🙈 Wall of Shame: ${when}</div><ul class="wall shame">${shame}</ul>`:''}`;
 }
 function inviteBanner(){
   if(!myInvites.length)return '';
@@ -1515,6 +1550,7 @@ async function fillBoard(el){
     return}
   if(!db){el.innerHTML='<p class="muted">The leaderboard is offline right now.</p>';return}
   if(lbScope==='__div')return fillDivisions(el);
+  await loadChampion();
   if(lbTab!=='today')codeBack=0;
   let rows=[], held=0;
   const lg=scopeLeague();
@@ -1571,7 +1607,7 @@ async function fillBoard(el){
   else{
     let pos=0,prev=null;
     html='<ol class="board-list">'+rows.map((r,i)=>{if(r.pts!==prev){pos=i+1;prev=r.pts}
-      return `<li class="${user&&r.uid===user.uid?'me':''}"><span class="pos">${r.unranked?'–':pos}</span><span class="nm">${esc(r.name)}</span><span class="gs">${r.meta}</span><span class="pt">${r.pts}</span></li>`}).join('')+'</ol>';
+      return `<li class="${user&&r.uid===user.uid?'me':''}"><span class="pos">${r.unranked?'–':pos}</span><span class="nm">${esc(r.name)}${champTag(r.uid)}</span><span class="gs">${r.meta}</span><span class="pt">${r.pts}</span></li>`}).join('')+'</ol>';
   }
   if(lbTab==='day'&&rows.length)html=`<p class="muted" style="font-size:13px;margin:0">Both of today's codes added up: ${T1} and ${T2}. ⭐ = best on a code (+${CODE_BONUS}).</p>`+html;
   if(lbTab==='today'){
