@@ -502,7 +502,10 @@ setInterval(()=>{if(roundAt(Date.now())!==ROUND&&S&&S.mode!=='challenge'&&(S.don
    From 1 December to 6 January (or with ?xmas in the address, for previewing) every daily and practice
    code has one Christmas symbol hidden in it. Each code picks SYM_PER_CODE symbols from the pool for the
    keypad; one of them is in the code. Symbols are stored as the letters A-D and drawn as pictures. */
-const XMAS=/[?&]xmas\b/.test(location.search)||(()=>{const d=new Date(),m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=6)})();
+/* Christmas edition: from the first code of Monday 7 Dec (6am) to the last code of Wed 6 Jan.
+   Switching by code number means nobody gets a different code halfway through an open one. */
+const XMAS_FIRST=91, XMAS_LAST=152, isXmasRound=r=>r>=XMAS_FIRST&&r<=XMAS_LAST;
+const XMAS=/[?&]xmas\b/.test(location.search)||isXmasRound(ROUND);
 const SYM_POOL=['🎅','⛄','🦌','🧝','🎄','🎁','🔔','⭐','🍪','🕯️','🧦','🍬'];
 const SYM_KEYS='ABCD', SYM_PER_CODE=4;
 let SYMS=[];                       // the pictures for A-D in the current game
@@ -688,7 +691,7 @@ function draw(){
   LEN=S.code.length;document.documentElement.style.setProperty('--cols',LEN);
   setTimeout(xmasSub,0);
   const date=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-  delete $('sub').dataset.x;$('sub').textContent=S.mode==='daily'?`No. ${ROUND} · ${new Date().toLocaleDateString('en-GB',{weekday:'short',timeZone:'Europe/London'})} ${isEvening()?'pm':'am'}`:S.mode==='challenge'?`Crack in ${S.max} · ${S.ch.stake} pts`:'Practice · not counted';
+  delete $('sub').dataset.x;$('sub').textContent=S.mode==='daily'?`No. ${ROUND} · ${(l=>l[0]+' '+l[l.length-1])(codeLabel(ROUND).split(' '))}`:S.mode==='challenge'?`Crack in ${S.max} · ${S.ch.stake} pts`:'Practice · not counted';
   $('clue').classList.toggle('practice',S.mode!=='daily');
   $('clueLabel').textContent=S.mode==='daily'?(isEvening()?"Tonight's clue":"Today's clue"):S.mode==='challenge'?`${S.ch.setterName}'s clue`:'Practice clue';
   drawClue();
@@ -1701,7 +1704,7 @@ let lbTab='today', boardLeaguesLoaded=false, codeBack=0;   // codeBack: 0 = this
 const CODE_BACK_MAX=14;
 /* Label and answer for any daily code number. */
 function codeLabel(r){const d=new Date(Date.UTC(2026,9,23)+Math.floor((r-1)/2)*864e5);return `${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})} ${r%2?'am':'pm'}`}
-const dailyAnswer=r=>{if(!XMAS)return puzzle(r*7919+2026).code;const p=xmasPuzzle(r*7919+2026);return [...p.code].map(c=>isSym(c)?p.syms[SYM_KEYS.indexOf(c)]:c).join('')};
+const dailyAnswer=r=>{if(!isXmasRound(r)&&!(XMAS&&r===ROUND))return puzzle(r*7919+2026).code;const p=xmasPuzzle(r*7919+2026);return [...p.code].map(c=>isSym(c)?p.syms[SYM_KEYS.indexOf(c)]:c).join('')};
 function showBoard(tab){
   if(tab)lbTab=tab;
   const lg=scopeLeague();
