@@ -254,6 +254,7 @@ a.home:active h1{transform:rotate(-1.5deg) translateY(1px)}
 .divbtn>span:last-child{font-size:24px;color:var(--muted)}
 .divbtn.back{justify-content:center;background:var(--surface);border-color:var(--line);font-weight:700}
 .champ{margin-left:5px;font-size:.95em}.champline{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:linear-gradient(#fff6d8,#fbe9b0);border:1px solid #e2c36a;font-size:14px;color:#3b2a10}
+.xi{padding-left:20px;margin:6px 0 10px}.xi li{margin:0 0 8px;line-height:1.4}.xi-k{font-size:20px;letter-spacing:4px}
 .codenav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;padding:6px;border-radius:10px;background:var(--bg)}
 .codenav>div{text-align:center;line-height:1.25}.codenav b{font-size:14px}.codenav small{display:block;font-size:12px;color:var(--muted)}
 .codenav .icon{width:36px;height:36px;font-size:22px;line-height:1;display:grid;place-items:center;flex:none}.codenav .icon:disabled{opacity:.3}
@@ -1122,6 +1123,21 @@ function showChangePw(){
 function exampleRow(){
   const g='36498',c='38516',res=score(g,c);
   return [...g].map((d,i)=>`<div class="tile ${res.state[i]}"><span class="d">${d}</span><span class="a">${res.arrow[i]}</span></div>`).join('');
+}
+function showXmasIntro(){
+  prefs.seenXmas=true;store.set('tally.prefs',prefs);
+  const tile=(c,v,cls)=>`<span class="xi-t ${cls||''}">${c}${v?`<sup>${v}</sup>`:''}</span>`;
+  openSheet(`<h2>🎄 Tally's gone Christmas!</h2>
+    <p>Until 6 January, every code has a little twist.</p>
+    <ol class="xi">
+      <li><b>One Christmas symbol in every code.</b> Each code is <b>four numbers and one symbol</b>, and the symbol can be in any of the five boxes.</li>
+      <li><b>Today's four symbols are on the keypad:</b> <span class="xi-k">${SYMS.join(' ')}</span>. Only one of them is in the code.</li>
+      <li><b>Green and orange work just like before.</b> Green means right thing, right box. Orange means it's in the code, but in another box.</li>
+      <li><b>Each symbol is worth a number</b>, shown in its corner: ${SYMS.map((x,i)=>x+' = '+SYM_VALUES[i]).join(', ')}. The ▲▼ arrows compare those values, so a symbol still tells you higher or lower.</li>
+      <li><b>= means same value, different thing.</b> For example, you typed a 4 and the answer has ${SYMS[1]||'a symbol'} (worth 4) there, or the other way round.</li>
+    </ol>
+    <p class="muted" style="font-size:13px">Scoring, leagues, divisions and ⭐ bonuses all work as normal. Challenges you set for friends are still just numbers. You can read this again any time under <b>?</b>.</p>
+    <button class="btn primary" id="xiGo" style="flex:none;height:auto;min-height:48px">Got it, let's play 🎅</button>`,sh=>{sh.querySelector('#xiGo').onclick=()=>closeSheet()});
 }
 function showHelp(){
   openSheet(`<h2>How to play</h2>
@@ -2276,7 +2292,8 @@ const hashView=location.hash==='#mine'?'mine':location.hash==='#leagues'?'league
 if(hashView){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>authReady.then(()=>hashView==='mine'?showChallenges('mine'):hashView==='chat'?showChat():hashView==='divisions'?(setScope('__div'),showBoard()):showLeagues()),300)}
 if(hashView){}else if(link){chFocus=link[1];try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>showChallenges('open'),300)}
 else if(isNewHome())authReady.then(()=>{if(!user&&!modal)showMoved();else store.set('tally.movedSeen',1)});
-else if(!prefs.seenHelp)setTimeout(showHelp,300);
+else if(!prefs.seenHelp)setTimeout(()=>{if(XMAS&&SYMS.length)prefs.seenXmas=true;showHelp()},300);
+else if(XMAS&&SYMS.length&&!prefs.seenXmas&&S.mode==='daily')setTimeout(showXmasIntro,300);
 else authReady.then(()=>{if(S.mode==='daily'&&S.done&&!modal)setTimeout(showResult,300)});
 })();
 </script>
