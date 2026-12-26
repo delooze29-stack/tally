@@ -2352,7 +2352,7 @@ function showResult(){
     }
     if(S.mode==='daily'){
       tick=setInterval(()=>{const c=$('cd');if(c)c.textContent=untilMidnight()},1000);
-      if(user&&!S.posted)postScore().then(()=>{if(modal&&$('cd'))showResult()});
+      if(user&&!S.posted&&!TEST)postScore().then(()=>{if(modal&&$('cd'))showResult()});
     }
   });
 }
