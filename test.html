@@ -401,6 +401,7 @@ body.word .row .tile:nth-child(6){grid-column:7}
 body.word .tile .d{font-size:calc(var(--tile) * .46);transform:translateY(2px)}
 body.word .tile .a{font-size:calc(var(--tile) * .24);top:1px;right:2px}
 body.word .tile.let[data-v]:not([data-v=""])::after{font-size:8px;left:2px;bottom:1px}
+.tile.locked{background:var(--hit)!important;color:var(--on)!important;border-color:transparent!important;opacity:.85}
 .testbar{position:fixed;left:0;right:0;top:0;z-index:9;background:#b3262c;color:#fff;text-align:center;font:700 12px var(--body);padding:3px 0;letter-spacing:.04em}
 .xmasnote{background:#fdeaea;border-left:4px solid #b3262c;border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45}
 body.xmas .brand h1{position:relative}
@@ -567,7 +568,7 @@ function fitBoard(){
   if(!document.body.classList.contains('xmas')&&!document.body.classList.contains('word'))return;
   const w=document.querySelector('.board-wrap'),app=document.querySelector('.app');if(!w||!app)return;
   const room=w.clientHeight-2*10-2*8-6*6+12;            // board padding, frame and row gaps (the garland may overlap the clue gap)
-  const n=LEN||5, gap=n>6?4:6, byH=Math.floor(room/7), byW=Math.floor((Math.min(innerWidth,500)-32-2*10-2*8-(n-1)*gap-(n>6?8:0)+(document.body.classList.contains('xmas')?0:16))/n);
+  const n=LEN||5, gap=n>6?4:6, byH=Math.floor(room/7), vw=Math.min(innerWidth,document.documentElement.clientWidth||innerWidth,screen.width||innerWidth,500), byW=Math.floor((vw-32-2*10-2*8-(n-1)*gap-(n>6?8:0)-4)/n);
   app.style.setProperty('--tile',Math.max(26,Math.min(54,byH,byW))+'px');
 }
 addEventListener('resize',()=>requestAnimationFrame(fitBoard));
@@ -791,8 +792,9 @@ function setTile(t,d,state,arrow){
 }
 function drawCurrent(){
   if(S.done)return;const r=S.guesses.length;if(r>=S.max)return;
+  if(!S.current)fillLocks();const LK=locks();
   const tiles=$('board').children[r].children;
-  for(let i=0;i<LEN;i++){const d=S.current[i]||'';tiles[i].className='tile'+(d?' typed':'')+(isSym(d)?' sym':'')+(isLet(d)?' let':'');tiles[i].querySelector('.d').textContent=show(d);tiles[i].dataset.v=hasVal(d)?symVal(d):'';tiles[i].querySelector('.a').textContent=''}
+  for(let i=0;i<LEN;i++){const d=S.current[i]||'';tiles[i].className='tile'+(d?' typed':'')+(isSym(d)?' sym':'')+(isLet(d)?' let':'');tiles[i].querySelector('.d').textContent=show(d);tiles[i].dataset.v=hasVal(d)?symVal(d):'';tiles[i].querySelector('.a').textContent='';if(LK[i]!=null&&d)tiles[i].classList.add('locked')}
 }
 function drawKeys(){
   const rank={miss:1,near:2,hit:3},best={};
@@ -815,20 +817,28 @@ function buildKeypad(){
   const en=document.createElement('button');en.className='key wide enter';en.dataset.k='enter';en.textContent='Enter';kp.appendChild(en);
   kp.addEventListener('click',e=>{const k=e.target.closest('.key');if(k){press(k.dataset.k);k.blur()}});
 }
+/* Word edition: once a box goes green it stays filled in on later goes, and typing skips over it. */
+function locks(){
+  const L={};if(!WORD||S.mode==='challenge')return L;
+  S.guesses.forEach(g=>{for(let i=0;i<LEN;i++)if(g[i]===S.code[i])L[i]=g[i]});return L;
+}
+function fillLocks(){const L=locks();while(S.current.length<LEN&&L[S.current.length]!=null)S.current+=L[S.current.length]}
 function press(k){
   if(busy||modal||S.done)return;
   runClock();
   if(WORD&&S.mode!=='challenge'&&WL.length&&(/^\d$/.test(k)||isLet(k))){
     /* Word first, then the numbers. */
-    const n=S.current.length;if(n>=LEN)return;
+    fillLocks();const n=S.current.length;if(n>=LEN)return;
     if(n<WLEN&&!isLet(k)){toast('Letters first: fill the word');return}
     if(n>=WLEN&&!/^\d$/.test(k)){toast('Now the 4 numbers');return}
   }
   if(/^\d$/.test(k)||(isSym(k)&&SYMS.length&&S.mode!=='challenge')||(isLet(k)&&S.mode!=='challenge')){
     if(S.current.length>=LEN)return;
-    S.current+=k;drawCurrent();
-    const t=$('board').children[S.guesses.length].children[S.current.length-1];t.classList.add('pop');setTimeout(()=>t.classList.remove('pop'),150);
-  }else if(k==='del'){S.current=S.current.slice(0,-1);drawCurrent()}
+    fillLocks();if(S.current.length>=LEN)return;
+    S.current+=k;const at=S.current.length-1;fillLocks();drawCurrent();
+    const t=$('board').children[S.guesses.length].children[at];t.classList.add('pop');setTimeout(()=>t.classList.remove('pop'),150);
+  }else if(k==='del'){
+    const L=locks();let c=S.current;while(c.length&&L[c.length-1]!=null)c=c.slice(0,-1);S.current=c.slice(0,-1);fillLocks();drawCurrent()}
   else if(k==='enter')submit();
 }
 function submit(){
@@ -845,7 +855,7 @@ function submit(){
   for(let i=0;i<LEN;i++){
     setTimeout(()=>{tiles[i].classList.add('flip');setTimeout(()=>setTile(tiles[i],g[i],res.state[i],res.arrow[i]),RM?0:250)},i*step);
   }
-  setTimeout(()=>{busy=false;drawKeys();if(S.mode==='daily'&&!S.done&&!S.clueUsed&&S.guesses.length===MAX-2){drawClue();toast('Last two goes: the clue is free')}if(S.done)finish(r)},RM?20:(LEN-1)*step+520);
+  setTimeout(()=>{busy=false;drawKeys();if(!S.done)drawCurrent();if(S.mode==='daily'&&!S.done&&!S.clueUsed&&S.guesses.length===MAX-2){drawClue();toast('Last two goes: the clue is free')}if(S.done)finish(r)},RM?20:(LEN-1)*step+520);
 }
 function shake(row){row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake')}
 function record(){
