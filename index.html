@@ -395,6 +395,7 @@ body.xmas .board{border:9px solid transparent;border-image:repeating-linear-grad
 .keypad.word .key.enter{order:4;font-size:11px;letter-spacing:0}
 .key.letkey[data-v]::after,.tile.let[data-v]:not([data-v=""])::after{content:attr(data-v);position:absolute;left:3px;bottom:2px;font:800 9px var(--mono);line-height:1;color:#7a5a2a;opacity:.9}
 .tile.let{position:relative}
+body.word .app{--tile:min(46px,calc((100vw - 118px) / 9))}
 body.word .row{gap:4px;grid-template-columns:repeat(5,var(--tile)) 4px repeat(4,var(--tile))}
 body.word .board{gap:5px}
 body.word .row .tile:nth-child(6){grid-column:7}
