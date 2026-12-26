@@ -384,6 +384,24 @@ body.xmas .board{border:9px solid transparent;border-image:repeating-linear-grad
 .keypad.xmas .key.del{grid-column:span 4;order:1;font-size:12px;letter-spacing:.02em}
 .keypad.xmas .key.symkey{grid-column:span 3;order:2;font-size:24px}
 .keypad.xmas .key.enter{grid-column:span 4;order:3;font-size:12px;letter-spacing:.02em}
+.letrow{display:none}
+.keypad.word{grid-template-columns:repeat(12,minmax(0,1fr))}
+.keypad.word .letrow{display:contents}
+.keypad.word .key{grid-column:span 2;order:1;font-size:19px}
+.keypad.word .key.letkey{order:0;position:relative;font-size:20px;background:linear-gradient(180deg,#fdf7ea,#ecdcbc)}
+.keypad.word .key.letkey.hit{background:var(--hit)}.keypad.word .key.letkey.near{background:var(--near)}.keypad.word .key.letkey.miss{background:var(--miss);opacity:.6}
+.keypad.word .key[data-k="6"],.keypad.word .key[data-k="7"],.keypad.word .key[data-k="8"],.keypad.word .key[data-k="9"],.keypad.word .key[data-k="0"]{order:3}
+.keypad.word .key.del{order:2;font-size:11px;letter-spacing:0}
+.keypad.word .key.enter{order:4;font-size:11px;letter-spacing:0}
+.key.letkey[data-v]::after,.tile.let[data-v]:not([data-v=""])::after{content:attr(data-v);position:absolute;left:3px;bottom:2px;font:800 9px var(--mono);line-height:1;color:#7a5a2a;opacity:.9}
+.tile.let{position:relative}
+body.word .row{gap:4px;grid-template-columns:repeat(5,var(--tile)) 4px repeat(4,var(--tile))}
+body.word .board{gap:5px}
+body.word .row .tile:nth-child(6){grid-column:7}
+body.word .tile .d{font-size:calc(var(--tile) * .46);transform:translateY(2px)}
+body.word .tile .a{font-size:calc(var(--tile) * .24);top:1px;right:2px}
+body.word .tile.let[data-v]:not([data-v=""])::after{font-size:8px;left:2px;bottom:1px}
+.testbar{position:fixed;left:0;right:0;top:0;z-index:9;background:#b3262c;color:#fff;text-align:center;font:700 12px var(--body);padding:3px 0;letter-spacing:.04em}
 .xmasnote{background:#fdeaea;border-left:4px solid #b3262c;border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45}
 body.xmas .brand h1{position:relative}
 body.xmas .brand h1::before{content:"";position:absolute;left:-6px;right:-6px;top:-9px;height:14px;background:#fff;border-radius:10px 10px 6px 6px;
@@ -506,15 +524,26 @@ setInterval(()=>{if(roundAt(Date.now())!==ROUND&&S&&S.mode!=='challenge'&&(S.don
 /* Christmas edition: from the first code of Monday 7 Dec (6am) to the last code of Wed 6 Jan.
    Switching by code number means nobody gets a different code halfway through an open one. */
 const XMAS_FIRST=91, XMAS_LAST=152, isXmasRound=r=>r>=XMAS_FIRST&&r<=XMAS_LAST;
-const XMAS=/[?&]xmas\b/.test(location.search)||isXmasRound(ROUND);
+/* Test page (tally.thepuzzleshed.com/test.html): plays the next version, saves nothing to the leaderboard. */
+const TEST=/\/test(\.html)?$/.test(location.pathname);
+const XMAS=!TEST&&(/[?&]xmas\b/.test(location.search)||isXmasRound(ROUND));
+/* Word edition: a 5-letter word everyone shares, then 4 numbers that are different for every player.
+   12 letters on the keypad, numbered 1-12 in alphabetical order; the arrows use those numbers. */
+const WORD_FIRST=1e9, isWordRound=r=>r>=WORD_FIRST;
+const WORD=!XMAS&&(TEST||isWordRound(ROUND));
+const WLEN=5, WDIG=4;
+let WL=[];                         // today's 12 letters, A-Z order
+const isLet=ch=>!!ch&&/^[A-Z]$/.test(ch)&&WL.includes(ch);
+const WORDS='ABOUT ACORN ADMIT ADULT AFTER AGAIN AGENT AGREE AHEAD ALARM ALBUM ALERT ALIVE ALLOW ALONE ALONG ALTER AMBER AMONG ANGEL ANGER ANGLE ANGRY APART APPLE APPLY APRON ARENA ARGUE ARISE ARROW ASIDE AVOID AWAKE AWARD AWARE BACON BADGE BAKER BASIC BEACH BEARD BEAST BEGAN BEGIN BEING BELOW BENCH BERRY BIRTH BLACK BLADE BLAME BLANK BLAST BLEND BLIND BLOCK BLOOM BOARD BOAST BONUS BOOST BRAIN BRAND BRAVE BREAD BREAK BRICK BRIDE BRIEF BRING BROAD BROOK BROWN BRUSH BUILD BUNCH CABIN CABLE CAMEL CANDY CARGO CARRY CATCH CAUSE CHAIN CHAIR CHALK CHARM CHART CHASE CHEAP CHECK CHEEK CHEER CHESS CHEST CHIEF CHILD CHILL CHINA CHOIR CIDER CLAIM CLASS CLEAN CLEAR CLERK CLIFF CLIMB CLOCK CLOSE CLOTH CLOUD CLOWN COACH COAST COCOA CORAL COUCH COUNT COURT COVER CRAFT CRANE CRASH CREAM CREEK CRISP CROWD CROWN CRUMB CRUST CURVE CYCLE DAILY DAIRY DAISY DANCE DEPTH DIARY DINER DOUGH DOZEN DRAFT DRAIN DRAMA DREAM DRESS DRIFT DRILL DRINK DRIVE EAGER EAGLE EARLY EARTH EIGHT ELBOW EMPTY ENJOY ENTER EQUAL ERROR EVENT EVERY EXTRA FAINT FAITH FALSE FANCY FEAST FENCE FERRY FIELD FIFTY FINAL FLAME FLASH FLOAT FLOCK FLOOR FLOUR FOCUS FORCE FORUM FRAME FRESH FRONT FROST FRUIT GHOST GIANT GLASS GLOBE GLOVE GRACE GRADE GRAIN GRAND GRAPE GRASS GREAT GREEN GREET GRILL GROUP GUARD GUESS GUEST GUIDE HABIT HAPPY HEART HEAVY HEDGE HONEY HORSE HOTEL HOUSE HUMAN HUMOR IDEAL IMAGE INDEX INNER IVORY JELLY JEWEL JOINT JUDGE JUICE KNIFE KNOCK LABEL LARGE LASER LATER LAUGH LAYER LEARN LEMON LEVEL LIGHT LIMIT LINEN LOCAL LOGIC LUCKY LUNCH MAGIC MAJOR MANOR MAPLE MARCH MATCH MAYBE MEDAL MERRY METAL MIGHT MINOR MODEL MONEY MONTH MORAL MOTOR MOUNT MOUSE MOUTH MOVIE MUSIC NIGHT NOBLE NOISE NORTH NOVEL NURSE OCEAN OFFER OFTEN OLIVE ONION OPERA ORBIT ORDER OTHER OUTER OWNER PAINT PANEL PAPER PARTY PASTA PATCH PEACE PEACH PEARL PEDAL PENNY PHONE PHOTO PIANO PIECE PILOT PITCH PIZZA PLACE PLAIN PLANE PLANT PLATE PLAZA POINT POLAR POUND POWER PRESS PRICE PRIDE PRIME PRINT PRIZE PROUD PUPIL QUEEN QUICK QUIET QUILT RADIO RAISE RALLY RANCH RANGE RAPID RAVEN REACH READY RELAX REPLY RIDER RIDGE RIGHT RIVER ROAST ROBIN ROCKY ROUND ROUTE ROYAL RULER SALAD SAUCE SCALE SCARF SCENE SCORE SCOUT SEVEN SHADE SHAPE SHARE SHARK SHARP SHEEP SHELF SHELL SHINE SHIRT SHORE SHORT SHOUT SIGHT SKILL SLEEP SLICE SLIDE SMALL SMART SMILE SMOKE SNACK SNAKE SOLID SOUND SOUTH SPACE SPARE SPARK SPEAK SPEED SPELL SPEND SPICE SPOON SPORT STAGE STAIR STAMP STAND STARE START STEAM STEEL STICK STILL STONE STOOL STORE STORM STORY STOVE STRAW STUDY SUGAR SUNNY SWEET SWIFT TABLE TASTE TEACH TEETH THANK THEME THICK THING THINK THREE THUMB TIGER TOAST TODAY TOPIC TORCH TOTAL TOUCH TOWEL TOWER TRACK TRADE TRAIL TRAIN TREAT TREND TRIAL TRICK TRUCK TRUST TRUTH TULIP TWIST UNCLE UNDER UNITY UPPER URBAN USUAL VALUE VIDEO VISIT VITAL VOICE WAGON WATCH WATER WHALE WHEAT WHEEL WHITE WHOLE WOMAN WORLD WORRY WRIST WRITE YACHT YOUNG YOUTH ZEBRA'.split(' ');
 const SYM_POOL=['🎅','⛄','🦌','🧝','🎄','🎁','🔔','⭐','🍪','🕯️','🧦','🍬'];
 const SYM_KEYS='ABCD', SYM_PER_CODE=4;
 let SYMS=[];                       // the pictures for A-D in the current game
-const isSym=ch=>!!ch&&ch.length===1&&SYM_KEYS.includes(ch);
+const isSym=ch=>!!ch&&ch.length===1&&SYMS.length>0&&SYM_KEYS.includes(ch);
 const show=ch=>isSym(ch)?(SYMS[SYM_KEYS.indexOf(ch)]||'?'):ch;
 const showCode=code=>[...code].map(show).join('');
 const SYM_VALUES=[2,4,6,8];
-const symVal=ch=>isSym(ch)?SYM_VALUES[SYM_KEYS.indexOf(ch)]:+ch;
+const symVal=ch=>isSym(ch)?SYM_VALUES[SYM_KEYS.indexOf(ch)]:isLet(ch)?WL.indexOf(ch)+1:+ch;
+const hasVal=ch=>isSym(ch)||isLet(ch);
 
 
 /* "12 sleeps till Christmas" under the sign (UK date). */
@@ -535,15 +564,16 @@ function xmasBurst(){
 }
 /* Christmas edition: size the tiles from the space the board actually has, so it is as big as it can be. */
 function fitBoard(){
-  if(!document.body.classList.contains('xmas'))return;
+  if(!document.body.classList.contains('xmas')&&!document.body.classList.contains('word'))return;
   const w=document.querySelector('.board-wrap'),app=document.querySelector('.app');if(!w||!app)return;
   const room=w.clientHeight-2*10-2*8-6*6+12;            // board padding, frame and row gaps (the garland may overlap the clue gap)
-  const n=LEN||5, byH=Math.floor(room/7), byW=Math.floor((Math.min(innerWidth,500)-32-2*10-2*8-(n-1)*6)/n);
-  app.style.setProperty('--tile',Math.max(30,Math.min(54,byH,byW))+'px');
+  const n=LEN||5, gap=n>6?4:6, byH=Math.floor(room/7), byW=Math.floor((Math.min(innerWidth,500)-32-2*10-2*8-(n-1)*gap-(n>6?8:0)+(document.body.classList.contains('xmas')?0:16))/n);
+  app.style.setProperty('--tile',Math.max(26,Math.min(54,byH,byW))+'px');
 }
 addEventListener('resize',()=>requestAnimationFrame(fitBoard));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setTimeout(fitBoard,50));setTimeout(fitBoard,400);
 /* Snow and fairy lights for the Christmas edition (light: about 60 flakes, paused when hidden). */
+if(TEST){const tb=document.createElement('div');tb.className='testbar';tb.textContent='TEST PAGE · nothing here counts on the leaderboard';document.body.appendChild(tb)}
 if(XMAS){
   document.body.classList.add('xmas');
   const sleigh=()=>{if(document.hidden)return;const e=document.createElement('div');e.className='sleigh';e.setAttribute('aria-hidden','true');
@@ -577,6 +607,23 @@ function xmasPuzzle(seed){
   const at=Math.floor(r()*XLEN), sym=SYM_KEYS[Math.floor(r()*SYM_PER_CODE)];
   const code=[];for(let i=0;i<XLEN;i++)code.push(i===at?sym:Math.floor(r()*10));
   return {code:code.join(''),clue:xmasClue(code,r),syms};
+}
+/* Word edition. The word and the 12 letters come from the code number, so everyone shares them;
+   the 4 numbers also mix in the player, so every player's numbers are different. */
+function hashStr(t){let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function wordPuzzle(seed,who){
+  const r=rng(seed^0x77a1);
+  const word=WORDS[Math.floor(r()*WORDS.length)];
+  const set=new Set(word);const rest=[...'ABCDEFGHIJKLMNOPRSTUVWY'].filter(c=>!set.has(c));
+  while(set.size<12)set.add(rest.splice(Math.floor(r()*rest.length),1)[0]);
+  const letters=[...set].sort();
+  const d=rng(seed^hashStr('digits:'+who));
+  const code=[...word];for(let i=0;i<WDIG;i++)code.push(Math.floor(d()*10));
+  return {code:code.join(''),clue:xmasClue(code,d),letters,word};
+}
+function playerSeedId(){
+  if(user)return user.uid;
+  let a=store.get('tally.anonId');if(!a){a=Math.random().toString(36).slice(2);store.set('tally.anonId',a)}return 'anon:'+a;
 }
 function xmasClue(c,r){
   const pick=n=>Math.floor(r()*n), d=[];c.forEach((x,i)=>{if(typeof x==='number')d.push(i)});
@@ -643,15 +690,18 @@ let S, busy=false, modal=false;
 
 /* Each player's daily game is saved separately on the phone, so a second player
    signing in on the same phone gets their own fresh board. Signed-out play is saved as "anon". */
-const dayKey=()=>'tally.day.'+(user?user.uid:'anon');
+const dayKey=()=>(TEST?'tally.test.':'tally.day.')+(user?user.uid:'anon');
 (function migrateOldSave(){
   const old=store.get('tally.day');if(!old)return;
   if(old.n===ROUND&&!old.posted&&!store.get('tally.day.anon'))store.set('tally.day.anon',old);
   try{localStorage.removeItem('tally.day')}catch(e){}
 })();
 function startDaily(){
-  const p=XMAS?xmasPuzzle(ROUND*7919+2026):puzzle(ROUND*7919+2026), saved=store.get(dayKey());
-  SYMS=p.syms||[];
+  const saved=store.get(dayKey());
+  const p=XMAS?xmasPuzzle(ROUND*7919+2026):WORD?wordPuzzle(ROUND*7919+2026,playerSeedId()):puzzle(ROUND*7919+2026);
+  /* A word game keeps the numbers it started with (so a game started signed out keeps its code). */
+  if(WORD&&saved&&saved.n===ROUND&&saved.code&&saved.code.length===p.code.length){p.code=p.code.slice(0,WLEN)+saved.code.slice(WLEN);p.clue=saved.clue||p.clue}
+  SYMS=p.syms||[];WL=p.letters||[];
   S={mode:'daily',code:p.code,clue:p.clue,guesses:[],current:'',done:false,won:false,posted:false,max:MAX};
   S.elapsed=0;S.runFrom=0;S.secs=0;
   if(saved&&saved.n===ROUND){S.guesses=saved.guesses||[];S.done=!!saved.done;S.won=!!saved.won;S.posted=!!saved.posted;S.elapsed=saved.elapsed||0;S.secs=saved.secs||0;S.remote=saved.remote||null;S.clueUsed=!!saved.clueUsed;
@@ -660,13 +710,13 @@ function startDaily(){
   draw();
 }
 function startPractice(){
-  const seed=Math.floor(Math.random()*1e9),p=XMAS?xmasPuzzle(seed):puzzle(seed);
-  SYMS=p.syms||[];
+  const seed=Math.floor(Math.random()*1e9),p=XMAS?xmasPuzzle(seed):WORD?wordPuzzle(seed,'practice'):puzzle(seed);
+  SYMS=p.syms||[];WL=p.letters||[];
   S={mode:'practice',code:p.code,clue:p.clue,guesses:[],current:'',done:false,won:false,max:MAX,elapsed:0,runFrom:0,secs:0};
   draw();toast('Practice code ready');
 }
 function persist(){
-  if(S.mode==='daily')store.set(dayKey(),{n:ROUND,guesses:S.guesses,done:S.done,won:S.won,posted:S.posted,elapsed:clockMs(),secs:S.secs,noTime:!!S.noTime,remote:S.remote||null,clueUsed:!!S.clueUsed});
+  if(S.mode==='daily')store.set(dayKey(),{n:ROUND,code:WORD?S.code:undefined,clue:WORD?S.clue:undefined,guesses:S.guesses,done:S.done,won:S.won,posted:S.posted,elapsed:clockMs(),secs:S.secs,noTime:!!S.noTime,remote:S.remote||null,clueUsed:!!S.clueUsed});
   if(S.mode==='challenge')store.set('tally.chclock.'+S.ch.id,{elapsed:clockMs(),secs:S.secs});
 }
 
@@ -693,6 +743,7 @@ function draw(){
   setTimeout(xmasSub,0);
   const date=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
   delete $('sub').dataset.x;$('sub').textContent=S.mode==='daily'?`No. ${ROUND} · ${(l=>l[0]+' '+l[l.length-1])(codeLabel(ROUND).split(' '))}`:S.mode==='challenge'?`Crack in ${S.max} · ${S.ch.stake} pts`:'Practice · not counted';
+  if(TEST&&S.mode==='daily')$('sub').textContent=`TEST · No. ${ROUND} · not counted`;
   $('clue').classList.toggle('practice',S.mode!=='daily');
   $('clueLabel').textContent=S.mode==='daily'?(isEvening()?"Tonight's clue":"Today's clue"):S.mode==='challenge'?`${S.ch.setterName}'s clue`:'Practice clue';
   drawClue();
@@ -706,6 +757,7 @@ function draw(){
   if(XMAS&&SYMS.length){const g=document.createElement('div');g.className='garland';g.innerHTML='<i class="bb b1"></i><i class="bb b2"></i><i class="bb b3"></i><i class="bb b4"></i>';b.parentNode.querySelectorAll('.garland').forEach(x=>x.remove());b.before(g);
     fitBoard();
     requestAnimationFrame(()=>{const r=b.getBoundingClientRect(),w=b.parentNode.getBoundingClientRect();g.style.width=Math.round(r.width+10)+'px';g.style.top=Math.round(r.top-w.top-12)+'px'})}
+  document.body.classList.toggle('word',WL.length>0&&S.mode!=='challenge');if(WL.length)fitBoard();
   drawCurrent();drawKeys();renderClock();
 }
 /* Once today's code is finished, a Chat button sits in the clue bar, so the chat is easy to find again. */
@@ -734,18 +786,20 @@ function paintRow(r){
   for(let i=0;i<LEN;i++)setTile(tiles[i],g[i],res.state[i],res.arrow[i]);
 }
 function setTile(t,d,state,arrow){
-  t.className='tile '+state+(isSym(d)?' sym':'');t.querySelector('.d').textContent=show(d);t.dataset.v=isSym(d)?symVal(d):'';t.querySelector('.a').textContent=arrow||'';
+  t.className='tile '+state+(isSym(d)?' sym':'')+(isLet(d)?' let':'');t.querySelector('.d').textContent=show(d);t.dataset.v=hasVal(d)?symVal(d):'';t.querySelector('.a').textContent=arrow||'';
   t.setAttribute('aria-label',`${show(d)}, ${state==='hit'?'correct':state==='near'?'wrong place':'not in code'}${arrow?(arrow==='='?', same value, different thing':', real value is '+(arrow==='▲'?'higher':'lower')):''}`);
 }
 function drawCurrent(){
   if(S.done)return;const r=S.guesses.length;if(r>=S.max)return;
   const tiles=$('board').children[r].children;
-  for(let i=0;i<LEN;i++){const d=S.current[i]||'';tiles[i].className='tile'+(d?' typed':'')+(isSym(d)?' sym':'');tiles[i].querySelector('.d').textContent=show(d);tiles[i].dataset.v=isSym(d)?symVal(d):'';tiles[i].querySelector('.a').textContent=''}
+  for(let i=0;i<LEN;i++){const d=S.current[i]||'';tiles[i].className='tile'+(d?' typed':'')+(isSym(d)?' sym':'')+(isLet(d)?' let':'');tiles[i].querySelector('.d').textContent=show(d);tiles[i].dataset.v=hasVal(d)?symVal(d):'';tiles[i].querySelector('.a').textContent=''}
 }
 function drawKeys(){
   const rank={miss:1,near:2,hit:3},best={};
   S.guesses.forEach(g=>{const res=score(g,S.code);for(let i=0;i<LEN;i++){const s=res.state[i];if(!best[g[i]]||rank[s]>rank[best[g[i]]])best[g[i]]=s}});
-  document.querySelectorAll('.key[data-k]').forEach(k=>{const d=k.dataset.k;if(/^\d$/.test(d))k.className='key'+(best[d]?' '+best[d]:'');else if(isSym(d))k.className='key symkey'+(best[d]?' '+best[d]:'');});
+  document.querySelectorAll('.key[data-k]').forEach(k=>{const d=k.dataset.k;if(/^\d$/.test(d))k.className='key'+(best[d]?' '+best[d]:'');else if(isSym(d))k.className='key symkey'+(best[d]?' '+best[d]:'');else if(k.classList.contains('letkey'))k.className='key letkey'+(best[d]?' '+best[d]:'');});
+  const lr=$('letRow');if(lr){const on=WL.length>0&&S.mode!=='challenge';lr.hidden=!on;$('keypad').classList.toggle('word',on);
+    lr.querySelectorAll('.key').forEach((k,i)=>{const c=WL[i]||'';if(k.dataset.k!==c){k.dataset.k=c;k.textContent=c;k.className='key letkey'+(best[c]?' '+best[c]:'')}k.dataset.v=i+1;k.setAttribute('aria-label',c+', number '+(i+1))})}
   /* Symbol keys: show today's pictures, only when this game has symbols. */
   const sr=$('symRow');if(sr){const on=SYMS.length>0&&S.mode!=='challenge';sr.hidden=!on;$('keypad').classList.toggle('xmas',on);
     sr.querySelectorAll('.key').forEach((k,i)=>{k.textContent=SYMS[i]||'';k.dataset.v=SYM_VALUES[i];k.setAttribute('aria-label',(SYMS[i]||'')+', worth '+SYM_VALUES[i])})}
@@ -755,6 +809,8 @@ function buildKeypad(){
   ['1','2','3','4','5','6','7','8','9','0'].forEach(d=>{const b=document.createElement('button');b.className='key';b.dataset.k=d;b.textContent=d;kp.appendChild(b)});
   const sr=document.createElement('div');sr.id='symRow';sr.className='symrow';sr.hidden=true;
   [...SYM_KEYS].forEach(c=>{const b=document.createElement('button');b.className='key symkey';b.dataset.k=c;sr.appendChild(b)});kp.appendChild(sr);
+  const lr=document.createElement('div');lr.id='letRow';lr.className='letrow';lr.hidden=true;
+  for(let i=0;i<12;i++){const b=document.createElement('button');b.className='key letkey';b.dataset.k='';lr.appendChild(b)}kp.prepend(lr);
   const del=document.createElement('button');del.className='key wide del';del.dataset.k='del';del.textContent='Delete';kp.appendChild(del);
   const en=document.createElement('button');en.className='key wide enter';en.dataset.k='enter';en.textContent='Enter';kp.appendChild(en);
   kp.addEventListener('click',e=>{const k=e.target.closest('.key');if(k){press(k.dataset.k);k.blur()}});
@@ -762,7 +818,13 @@ function buildKeypad(){
 function press(k){
   if(busy||modal||S.done)return;
   runClock();
-  if(/^\d$/.test(k)||(isSym(k)&&SYMS.length&&S.mode!=='challenge')){
+  if(WORD&&S.mode!=='challenge'&&WL.length&&(/^\d$/.test(k)||isLet(k))){
+    /* Word first, then the numbers. */
+    const n=S.current.length;if(n>=LEN)return;
+    if(n<WLEN&&!isLet(k)){toast('Letters first: fill the word');return}
+    if(n>=WLEN&&!/^\d$/.test(k)){toast('Now the 4 numbers');return}
+  }
+  if(/^\d$/.test(k)||(isSym(k)&&SYMS.length&&S.mode!=='challenge')||(isLet(k)&&S.mode!=='challenge')){
     if(S.current.length>=LEN)return;
     S.current+=k;drawCurrent();
     const t=$('board').children[S.guesses.length].children[S.current.length-1];t.classList.add('pop');setTimeout(()=>t.classList.remove('pop'),150);
@@ -771,7 +833,7 @@ function press(k){
 }
 function submit(){
   const row=$('board').children[S.guesses.length];
-  if(S.current.length<LEN){shake(row);toast(SYMS.length?`Fill all ${LEN} boxes`:'Enter all 5 digits');return}
+  if(S.current.length<LEN){shake(row);toast(SYMS.length||WL.length?`Fill all ${LEN} boxes`:'Enter all 5 digits');return}
   const g=S.current;S.guesses.push(g);S.current='';
   const r=S.guesses.length-1,res=score(g,S.code);
   S.won=res.state.every(s=>s==='hit');S.done=S.won||S.guesses.length===S.max;
@@ -787,6 +849,7 @@ function submit(){
 }
 function shake(row){row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake')}
 function record(){
+  if(TEST)return;
   stats.played++;stats.points+=codePts(S.guesses.length);
   if(S.won){stats.wins++;stats.streak=(stats.last===ROUND-1)?stats.streak+1:1;stats.best=Math.max(stats.best,stats.streak);stats.dist[S.guesses.length-1]++}
   else stats.streak=0;
@@ -822,7 +885,7 @@ function switchUser(){
       }
       try{
         const cur=store.get(dayKey());
-        if(!(cur&&cur.n===ROUND&&cur.done)){
+        if(!TEST&&!(cur&&cur.n===ROUND&&cur.done)){
           const snap=await db.collection('scores').doc(`${RKEY}_${user.uid}`).get();
           if(snap.exists){const d=snap.data();
             store.set(dayKey(),{n:ROUND,guesses:[],done:true,won:d.won,posted:true,secs:d.secs||0,elapsed:0,remote:{guesses:d.guesses,points:d.points}})}
@@ -873,6 +936,7 @@ function postScore(){
   return postP;
 }
 async function postScoreOnce(){
+  if(TEST)return 'none';
   if(!user||!db||S.mode!=='daily'||!S.done||S.posted)return 'none';
   try{
     if(!player)await loadPlayer();
@@ -1124,6 +1188,20 @@ function exampleRow(){
   const g='36498',c='38516',res=score(g,c);
   return [...g].map((d,i)=>`<div class="tile ${res.state[i]}"><span class="d">${d}</span><span class="a">${res.arrow[i]}</span></div>`).join('');
 }
+function showWordIntro(){
+  store.set('tally.prefs',prefs);
+  openSheet(`<h2>🔤 New: word + numbers</h2>
+    <p>Every code is now <b>a 5-letter word, then 4 numbers</b>.</p>
+    <ol class="xi">
+      <li><b>Everyone gets the same word</b>, made from the 12 letters on the keypad. Letters can appear more than once.</li>
+      <li><b>Your 4 numbers are yours alone.</b> Every player has different numbers, so no two codes are the same.</li>
+      <li><b>Type the word first, then the numbers.</b> Any letters are fine. Your guesses don't have to be real words.</li>
+      <li><b>Green and orange work as normal.</b> Letters only count in the word, numbers only in the numbers.</li>
+      <li><b>Each letter has a number</b> in its corner, 1 to 12 in alphabetical order. The ▲▼ arrows on a letter mean "later" or "earlier" in that order, just like higher and lower for numbers.</li>
+    </ol>
+    <p class="muted" style="font-size:13px">Scoring, leagues, divisions and ⭐ bonuses work as normal. Challenges you set for friends are still just numbers.${TEST?' <b>This is the test page: nothing you play here is saved to the leaderboard.</b>':''}</p>
+    <button class="btn primary" id="wiGo" style="flex:none;height:auto;min-height:48px">Got it, let's play</button>`,sh=>{sh.querySelector('#wiGo').onclick=()=>closeSheet()});
+}
 function showXmasIntro(){
   prefs.seenXmas=true;store.set('tally.prefs',prefs);
   const tile=(c,v,cls)=>`<span class="xi-t ${cls||''}">${c}${v?`<sup>${v}</sup>`:''}</span>`;
@@ -1142,7 +1220,7 @@ function showXmasIntro(){
 function showHelp(){
   openSheet(`<h2>How to play</h2>
   <a class="shedlink" href="https://thepuzzleshed.com/">🛖 Tally is part of The Puzzle Shed. More puzzles →</a><p class="muted" style="margin-top:-8px">Tap the TALLY sign at the top any time to go back to the shed. <a href="https://thepuzzleshed.com/rules.html" target="_blank" rel="noopener">House rules and privacy</a></p>
-  ${XMAS&&SYMS.length?`<div class="xmasnote"><b>🎄 Christmas edition</b><br>Every code now hides <b>one Christmas symbol</b> among four numbers, in any box. Each code has its own four symbols on the keypad: ${SYMS.join(' ')}. Symbols go green or orange just like numbers. Each symbol is also <b>worth a number</b>, shown in its corner: ${SYMS.map((x,i)=>x+' = '+SYM_VALUES[i]).join(', ')}. The ▲▼ arrows use those values, and <b>=</b> means same value but not the same thing (a number and the symbol worth it). The clue talks about the numbers by box: "box 1" is the first box.</div>`:''}
+  ${WORD&&WL.length?`<div class="xmasnote" style="background:#eef4ea;border-color:#2f6b3a"><b>🔤 Word + numbers</b><br>Every code is a <b>5-letter word</b> (the same for everyone, from the 12 letters on the keypad), then <b>4 numbers</b> that are different for every player. Type the word first; guesses don't have to be real words. Each letter has a number 1–12 in alphabetical order, and the ▲▼ arrows use those numbers.</div>`:''}${XMAS&&SYMS.length?`<div class="xmasnote"><b>🎄 Christmas edition</b><br>Every code now hides <b>one Christmas symbol</b> among four numbers, in any box. Each code has its own four symbols on the keypad: ${SYMS.join(' ')}. Symbols go green or orange just like numbers. Each symbol is also <b>worth a number</b>, shown in its corner: ${SYMS.map((x,i)=>x+' = '+SYM_VALUES[i]).join(', ')}. The ▲▼ arrows use those values, and <b>=</b> means same value but not the same thing (a number and the symbol worth it). The clue talks about the numbers by box: "box 1" is the first box.</div>`:''}
   <ol class="rules">
     <li>Crack the hidden 5-digit code in 7 guesses. Digits can repeat and the code can start with 0.</li>
     <li>Each code has a maths clue, like "the 2nd and 4th digits multiply to 24". It's hidden to start with: showing it costs 2 points off that code's score, but it's free for your last two goes. Players who paid for it get a 💡 on the leaderboard.</li>
@@ -1720,7 +1798,7 @@ let lbTab='today', boardLeaguesLoaded=false, codeBack=0;   // codeBack: 0 = this
 const CODE_BACK_MAX=14;
 /* Label and answer for any daily code number. */
 function codeLabel(r){const d=new Date(Date.UTC(2026,9,23)+Math.floor((r-1)/2)*864e5);return `${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})} ${r%2?'am':'pm'}`}
-const dailyAnswer=r=>{if(!isXmasRound(r)&&!(XMAS&&r===ROUND))return puzzle(r*7919+2026).code;const p=xmasPuzzle(r*7919+2026);return [...p.code].map(c=>isSym(c)?p.syms[SYM_KEYS.indexOf(c)]:c).join('')};
+const dailyAnswer=r=>{if(isWordRound(r)||(WORD&&r===ROUND))return wordPuzzle(r*7919+2026,playerSeedId()).code;if(!isXmasRound(r)&&!(XMAS&&r===ROUND))return puzzle(r*7919+2026).code;const p=xmasPuzzle(r*7919+2026);return [...p.code].map(c=>isSym(c)?p.syms[SYM_KEYS.indexOf(c)]:c).join('')};
 function showBoard(tab){
   if(tab)lbTab=tab;
   const lg=scopeLeague();
@@ -2194,7 +2272,7 @@ function showChallengeResult(){
     void:S.outcome&&S.outcome.late?`Someone cracked it before you, and ${esc(c.setterName)} hasn't enough points left to pay you. No points won or lost.`:`${esc(c.setterName)} hasn't enough points to pay out, so no points won or lost.`,
     loss:`${esc(c.setterName)} takes ${c.stake} pts from you.`,
     lateloss:`Someone cracked it before you. You lose your ${c.stake} pts stake.`}[o];
-  const answer=[...S.code].map(d=>`<div class="tile ${S.won?'hit':'miss'}${isSym(d)?' sym':''}" data-v="${isSym(d)?symVal(d):''}"><span class="d">${show(d)}</span><span class="a"></span></div>`).join('');
+  const answer=[...S.code].map(d=>`<div class="tile ${S.won?'hit':'miss'}${isSym(d)?' sym':''}${isLet(d)?' let':''}" data-v="${hasVal(d)?symVal(d):''}"><span class="d">${show(d)}</span><span class="a"></span></div>`).join('');
   openSheet(`<h2>${S.won?`Cracked it in ${n}`:'Not this time'}</h2>
     <div><div class="label" style="margin-bottom:8px">${esc(c.setterName)}'s code</div><div class="answer">${answer}</div></div>
     ${S.secs?`<div class="timeline"><span class="label">Time taken</span><b>${fmtTime(S.secs)}</b></div>`:''}
@@ -2216,7 +2294,7 @@ function copyText(txt,area,msg){
 function untilMidnight(){const s=Math.max(0,Math.floor(msToNext()/1000));return [s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')}
 function shareText(){
   const n=S.remote?S.remote.guesses:S.guesses.length,sc=S.won?n:'X',pts=codePts(n);
-  const head=S.mode==='daily'?`${XMAS?'🎄 ':''}Tally No. ${ROUND}  ${sc}/7 · ${pts} pts${S.clueUsed?' · 💡':''}`:
+  const head=S.mode==='daily'?`${XMAS?'🎄 ':''}${WORD?'🔤 ':''}Tally No. ${ROUND}  ${sc}/7 · ${pts} pts${S.clueUsed?' · 💡':''}`:
     S.mode==='challenge'?(S.won?`I cracked ${S.ch.setterName}'s Tally challenge in ${n}/${S.max}${(S.outcome||{}).o==='void'?'':` (+${S.ch.stake} pts)`}`:`${S.ch.setterName}'s Tally challenge beat me (X/${S.max})`):`Tally practice ${sc}/7`;
   const rows=S.guesses.map(g=>score(g,S.code).state.map(s=>s==='hit'?'🟩':s==='near'?'🟨':'⬜').join(''));
   return [head+(S.secs?` · ⏱ ${fmtTime(S.secs)}`:''),...rows,SITE].join('\n');
@@ -2279,6 +2357,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&modal){if(!(e.target.closest&&e.target.closest('form')))closeSheet();return}
   if(modal||e.ctrlKey||e.metaKey||e.altKey)return;
   if(/^\d$/.test(e.key))press(e.key);
+  else if(/^[a-z]$/i.test(e.key)&&WL.length)press(e.key.toUpperCase());
   else if(e.key==='Backspace'){e.preventDefault();press('del')}
   else if(e.key==='Enter'){e.preventDefault();press('enter')}
 });
@@ -2292,8 +2371,9 @@ const hashView=location.hash==='#mine'?'mine':location.hash==='#leagues'?'league
 if(hashView){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>authReady.then(()=>hashView==='mine'?showChallenges('mine'):hashView==='chat'?showChat():hashView==='divisions'?(setScope('__div'),showBoard()):showLeagues()),300)}
 if(hashView){}else if(link){chFocus=link[1];try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>showChallenges('open'),300)}
 else if(isNewHome())authReady.then(()=>{if(!user&&!modal)showMoved();else store.set('tally.movedSeen',1)});
-else if(!prefs.seenHelp)setTimeout(()=>{if(XMAS&&SYMS.length)prefs.seenXmas=true;showHelp()},300);
+else if(!prefs.seenHelp&&!TEST)setTimeout(()=>{if(XMAS&&SYMS.length)prefs.seenXmas=true;if(WORD)prefs.seenWord=true;showHelp()},300);
 else if(XMAS&&SYMS.length&&!prefs.seenXmas&&S.mode==='daily')setTimeout(showXmasIntro,300);
+else if(WORD&&!prefs[TEST?'seenWordTest':'seenWord']&&S.mode==='daily')setTimeout(()=>{prefs[TEST?'seenWordTest':'seenWord']=true;showWordIntro()},300);
 else authReady.then(()=>{if(S.mode==='daily'&&S.done&&!modal)setTimeout(showResult,300)});
 })();
 </script>
