@@ -521,9 +521,9 @@ setInterval(()=>{if(roundAt(Date.now())!==ROUND&&S&&S.mode!=='challenge'&&(S.don
    From 1 December to 6 January (or with ?xmas in the address, for previewing) every daily and practice
    code has one Christmas symbol hidden in it. Each code picks SYM_PER_CODE symbols from the pool for the
    keypad; one of them is in the code. Symbols are stored as the letters A-D and drawn as pictures. */
-/* Christmas edition: from the first code of Monday 7 Dec (6am) to the last code of Wed 6 Jan.
+/* Christmas edition: from the first code of Monday 7 Dec (6am) to the last code of Sun 27 Dec.
    Switching by code number means nobody gets a different code halfway through an open one. */
-const XMAS_FIRST=91, XMAS_LAST=152, isXmasRound=r=>r>=XMAS_FIRST&&r<=XMAS_LAST;
+const XMAS_FIRST=91, XMAS_LAST=132, isXmasRound=r=>r>=XMAS_FIRST&&r<=XMAS_LAST;
 /* Test page (tally.thepuzzleshed.com/test.html): plays the next version, saves nothing to the leaderboard. */
 const TEST=/\/test(\.html)?$/.test(location.pathname);
 const XMAS=!TEST&&(/[?&]xmas\b/.test(location.search)||isXmasRound(ROUND));
@@ -1206,7 +1206,7 @@ function showXmasIntro(){
   prefs.seenXmas=true;store.set('tally.prefs',prefs);
   const tile=(c,v,cls)=>`<span class="xi-t ${cls||''}">${c}${v?`<sup>${v}</sup>`:''}</span>`;
   openSheet(`<h2>🎄 Tally's gone Christmas!</h2>
-    <p>Until 6 January, every code has a little twist.</p>
+    <p>Until the end of Christmas, every code has a little twist.</p>
     <ol class="xi">
       <li><b>One Christmas symbol in every code.</b> Each code is <b>four numbers and one symbol</b>, and the symbol can be in any of the five boxes.</li>
       <li><b>Today's four symbols are on the keypad:</b> <span class="xi-k">${SYMS.join(' ')}</span>. Only one of them is in the code.</li>
