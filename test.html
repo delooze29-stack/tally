@@ -404,7 +404,7 @@ body.xmas .board{border:9px solid transparent;border-image:repeating-linear-grad
 .keypad.word.nums{grid-template-columns:repeat(10,minmax(0,1fr))}
 .keypad.word.nums .key{grid-column:span 2;font-size:26px}
 .keypad.word.nums .key.del,.keypad.word.nums .key.enter{grid-column:span 5}
-.key.letkey[data-v]::after,.tile.let[data-v]:not([data-v=""])::after{content:attr(data-v);position:absolute;left:3px;bottom:2px;font:800 9px var(--mono);line-height:1;color:#7a5a2a;opacity:.9}
+.key.letkey[data-v]::after,.tile.let[data-v]:not([data-v=""])::after{content:attr(data-v);position:absolute;left:3px;bottom:3px;min-width:14px;padding:2px 3px;border-radius:5px;box-sizing:border-box;text-align:center;font:800 11px/1 var(--body);background:#2b2112;color:#fff;box-shadow:0 1px 1px rgba(0,0,0,.25)}
 .tile.let{position:relative}
 body.word .app{--tile:min(46px,calc((100vw - 118px) / 9))}
 body.word .row{gap:4px;grid-template-columns:repeat(5,var(--tile)) 4px repeat(4,var(--tile))}
@@ -412,7 +412,7 @@ body.word .board{gap:5px}
 body.word .row .tile:nth-child(6){grid-column:7}
 body.word .tile .d{font-size:calc(var(--tile) * .46);transform:translateY(2px)}
 body.word .tile .a{font-size:calc(var(--tile) * .24);top:1px;right:2px}
-body.word .tile.let[data-v]:not([data-v=""])::after{font-size:8px;left:2px;bottom:1px}
+body.word .tile.let[data-v]:not([data-v=""])::after{font-size:10px;left:1px;bottom:1px;min-width:13px;padding:2px 2px;background:rgba(0,0,0,.62);color:#fff}
 .kbbar{display:flex;justify-content:flex-end;margin:0 0 6px}.kbbar[hidden]{display:none}
 .kbswap{border:none;border-radius:999px;padding:5px 12px;font:700 12px var(--body);background:rgba(255,248,235,.92);color:#3b2a10;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .helpopts select{font:inherit;margin-left:6px;max-width:100%}
