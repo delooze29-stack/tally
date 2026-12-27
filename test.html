@@ -385,10 +385,16 @@ body.xmas .board{border:9px solid transparent;border-image:repeating-linear-grad
 .keypad.xmas .key.symkey{grid-column:span 3;order:2;font-size:24px}
 .keypad.xmas .key.enter{grid-column:span 4;order:3;font-size:12px;letter-spacing:.02em}
 .letrow{display:none}
-.keypad.word{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;height:calc(4 * var(--key) + 3 * 7px)}
+.keypad.word{grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:1fr;height:calc(4 * var(--key) + 3 * 7px);gap:6px}
+.keypad.word:not(.nums) .key.del,.keypad.word:not(.nums) .key.enter{grid-column:span 1!important;font-size:9px;letter-spacing:0;padding:0}
+.keypad.word.qw:not(.nums){grid-template-columns:repeat(20,minmax(0,1fr));gap:5px}
+.keypad.word.qw:not(.nums) .key.letkey{grid-column:span 2}
+.keypad.word.qw:not(.nums) .letrow .key:nth-child(11){grid-column:2 / span 2}
+.keypad.word.qw:not(.nums) .letrow .key:nth-child(20){grid-column:4 / span 2}
+.keypad.word.qw:not(.nums) .key.del,.keypad.word.qw:not(.nums) .key.enter{grid-column:span 10!important;font-size:13px}
 .keypad.word .letrow{display:contents}
 .keypad.word .key{height:auto;font-size:22px}
-.keypad.word .key.letkey{position:relative;font-size:20px;background:linear-gradient(180deg,#fdf7ea,#ecdcbc)}
+.keypad.word .key.letkey{position:relative;font-size:19px;padding:0;background:linear-gradient(180deg,#fdf7ea,#ecdcbc)}
 .keypad.word .key.letkey.hit{background:var(--hit)}.keypad.word .key.letkey.near{background:var(--near)}.keypad.word .key.letkey.miss{background:var(--miss);opacity:.6}
 .keypad.word .key.del,.keypad.word .key.enter{grid-column:span 3;font-size:13px}
 /* letters only while you're on the word, numbers only once you reach the numbers */
@@ -537,11 +543,11 @@ const XMAS_FIRST=91, XMAS_LAST=132, isXmasRound=r=>r>=XMAS_FIRST&&r<=XMAS_LAST;
 const TEST=/\/test(\.html)?$/.test(location.pathname);
 const XMAS=!TEST&&(/[?&]xmas\b/.test(location.search)||isXmasRound(ROUND));
 /* Word edition: a 5-letter word everyone shares, then 4 numbers that are different for every player.
-   18 letters on the keypad, numbered 1-18 in alphabetical order; the arrows use those numbers. */
+   All 26 letters on the keypad, A=1 to Z=26; the arrows use those numbers. */
 const WORD_FIRST=1e9, isWordRound=r=>r>=WORD_FIRST;
 const WORD=!XMAS&&(TEST||isWordRound(ROUND));
 const WLEN=5, WDIG=4;
-let WL=[];                         // today's 18 letters, A-Z order
+let WL=[];                         // the letters on the keypad, A-Z order (values 1-26)
 const isLet=ch=>!!ch&&/^[A-Z]$/.test(ch)&&WL.includes(ch);
 const WORDS='ABOUT ACORN ADMIT ADULT AFTER AGAIN AGENT AGREE AHEAD ALARM ALBUM ALERT ALIVE ALLOW ALONE ALONG ALTER AMBER AMONG ANGEL ANGER ANGLE ANGRY APART APPLE APPLY APRON ARENA ARGUE ARISE ARROW ASIDE AVOID AWAKE AWARD AWARE BACON BADGE BAKER BASIC BEACH BEARD BEAST BEGAN BEGIN BEING BELOW BENCH BERRY BIRTH BLACK BLADE BLAME BLANK BLAST BLEND BLIND BLOCK BLOOM BOARD BOAST BONUS BOOST BRAIN BRAND BRAVE BREAD BREAK BRICK BRIDE BRIEF BRING BROAD BROOK BROWN BRUSH BUILD BUNCH CABIN CABLE CAMEL CANDY CARGO CARRY CATCH CAUSE CHAIN CHAIR CHALK CHARM CHART CHASE CHEAP CHECK CHEEK CHEER CHESS CHEST CHIEF CHILD CHILL CHINA CHOIR CIDER CLAIM CLASS CLEAN CLEAR CLERK CLIFF CLIMB CLOCK CLOSE CLOTH CLOUD CLOWN COACH COAST COCOA CORAL COUCH COUNT COURT COVER CRAFT CRANE CRASH CREAM CREEK CRISP CROWD CROWN CRUMB CRUST CURVE CYCLE DAILY DAIRY DAISY DANCE DEPTH DIARY DINER DOUGH DOZEN DRAFT DRAIN DRAMA DREAM DRESS DRIFT DRILL DRINK DRIVE EAGER EAGLE EARLY EARTH EIGHT ELBOW EMPTY ENJOY ENTER EQUAL ERROR EVENT EVERY EXTRA FAINT FAITH FALSE FANCY FEAST FENCE FERRY FIELD FIFTY FINAL FLAME FLASH FLOAT FLOCK FLOOR FLOUR FOCUS FORCE FORUM FRAME FRESH FRONT FROST FRUIT GHOST GIANT GLASS GLOBE GLOVE GRACE GRADE GRAIN GRAND GRAPE GRASS GREAT GREEN GREET GRILL GROUP GUARD GUESS GUEST GUIDE HABIT HAPPY HEART HEAVY HEDGE HONEY HORSE HOTEL HOUSE HUMAN HUMOR IDEAL IMAGE INDEX INNER IVORY JELLY JEWEL JOINT JUDGE JUICE KNIFE KNOCK LABEL LARGE LASER LATER LAUGH LAYER LEARN LEMON LEVEL LIGHT LIMIT LINEN LOCAL LOGIC LUCKY LUNCH MAGIC MAJOR MANOR MAPLE MARCH MATCH MAYBE MEDAL MERRY METAL MIGHT MINOR MODEL MONEY MONTH MORAL MOTOR MOUNT MOUSE MOUTH MOVIE MUSIC NIGHT NOBLE NOISE NORTH NOVEL NURSE OCEAN OFFER OFTEN OLIVE ONION OPERA ORBIT ORDER OTHER OUTER OWNER PAINT PANEL PAPER PARTY PASTA PATCH PEACE PEACH PEARL PEDAL PENNY PHONE PHOTO PIANO PIECE PILOT PITCH PIZZA PLACE PLAIN PLANE PLANT PLATE PLAZA POINT POLAR POUND POWER PRESS PRICE PRIDE PRIME PRINT PRIZE PROUD PUPIL QUEEN QUICK QUIET QUILT RADIO RAISE RALLY RANCH RANGE RAPID RAVEN REACH READY RELAX REPLY RIDER RIDGE RIGHT RIVER ROAST ROBIN ROCKY ROUND ROUTE ROYAL RULER SALAD SAUCE SCALE SCARF SCENE SCORE SCOUT SEVEN SHADE SHAPE SHARE SHARK SHARP SHEEP SHELF SHELL SHINE SHIRT SHORE SHORT SHOUT SIGHT SKILL SLEEP SLICE SLIDE SMALL SMART SMILE SMOKE SNACK SNAKE SOLID SOUND SOUTH SPACE SPARE SPARK SPEAK SPEED SPELL SPEND SPICE SPOON SPORT STAGE STAIR STAMP STAND STARE START STEAM STEEL STICK STILL STONE STOOL STORE STORM STORY STOVE STRAW STUDY SUGAR SUNNY SWEET SWIFT TABLE TASTE TEACH TEETH THANK THEME THICK THING THINK THREE THUMB TIGER TOAST TODAY TOPIC TORCH TOTAL TOUCH TOWEL TOWER TRACK TRADE TRAIL TRAIN TREAT TREND TRIAL TRICK TRUCK TRUST TRUTH TULIP TWIST UNCLE UNDER UNITY UPPER URBAN USUAL VALUE VIDEO VISIT VITAL VOICE WAGON WATCH WATER WHALE WHEAT WHEEL WHITE WHOLE WOMAN WORLD WORRY WRIST WRITE YACHT YOUNG YOUTH ZEBRA'.split(' ');
 const SYM_POOL=['🎅','⛄','🦌','🧝','🎄','🎁','🔔','⭐','🍪','🕯️','🧦','🍬'];
@@ -617,15 +623,13 @@ function xmasPuzzle(seed){
   const code=[];for(let i=0;i<XLEN;i++)code.push(i===at?sym:Math.floor(r()*10));
   return {code:code.join(''),clue:xmasClue(code,r),syms};
 }
-/* Word edition. The word and the 18 letters come from the code number, so everyone shares them;
+/* Word edition. The word comes from the code number, so everyone shares them;
    the 4 numbers also mix in the player, so every player's numbers are different. */
 function hashStr(t){let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function wordPuzzle(seed,who){
   const r=rng(seed^0x77a1);
   const word=WORDS[Math.floor(r()*WORDS.length)];
-  const set=new Set(word);const rest=[...'ABCDEFGHIJKLMNOPRSTUVWY'].filter(c=>!set.has(c));
-  while(set.size<18)set.add(rest.splice(Math.floor(r()*rest.length),1)[0]);
-  const letters=[...set].sort();
+  const letters=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];   // the whole alphabet, A=1 to Z=26
   const d=rng(seed^hashStr('digits:'+who));
   const code=[...word];for(let i=0;i<WDIG;i++)code.push(Math.floor(d()*10));
   return {code:code.join(''),clue:xmasClue(code,d),letters,word};
@@ -813,7 +817,8 @@ function drawKeys(){
   document.querySelectorAll('.key[data-k]').forEach(k=>{const d=k.dataset.k;if(/^\d$/.test(d))k.className='key'+(best[d]?' '+best[d]:'');else if(isSym(d))k.className='key symkey'+(best[d]?' '+best[d]:'');else if(k.classList.contains('letkey'))k.className='key letkey'+(best[d]?' '+best[d]:'');});
   const lr=$('letRow');if(lr){const on=WL.length>0&&S.mode!=='challenge';lr.hidden=!on;$('keypad').classList.toggle('word',on);
     setTimeout(hintKeys,0);
-    lr.querySelectorAll('.key').forEach((k,i)=>{const c=WL[i]||'';if(k.dataset.k!==c){k.dataset.k=c;k.textContent=c;k.className='key letkey'+(best[c]?' '+best[c]:'')}k.dataset.v=i+1;k.setAttribute('aria-label',c+', number '+(i+1))})}
+    const qw=prefs.qwerty===true, order=qw?[...'QWERTYUIOPASDFGHJKLZXCVBNM'].filter(c=>WL.includes(c)):WL;$('keypad').classList.toggle('qw',on&&qw);
+    lr.querySelectorAll('.key').forEach((k,i)=>{const c=order[i]||'',v=WL.indexOf(c)+1;if(k.dataset.k!==c){k.dataset.k=c;k.textContent=c;k.className='key letkey'+(best[c]?' '+best[c]:'')}k.dataset.v=v;k.setAttribute('aria-label',c+', number '+v)})}
   /* Symbol keys: show today's pictures, only when this game has symbols. */
   const sr=$('symRow');if(sr){const on=SYMS.length>0&&S.mode!=='challenge';sr.hidden=!on;$('keypad').classList.toggle('xmas',on);
     sr.querySelectorAll('.key').forEach((k,i)=>{k.textContent=SYMS[i]||'';k.dataset.v=SYM_VALUES[i];k.setAttribute('aria-label',(SYMS[i]||'')+', worth '+SYM_VALUES[i])})}
@@ -824,7 +829,7 @@ function buildKeypad(){
   const sr=document.createElement('div');sr.id='symRow';sr.className='symrow';sr.hidden=true;
   [...SYM_KEYS].forEach(c=>{const b=document.createElement('button');b.className='key symkey';b.dataset.k=c;sr.appendChild(b)});kp.appendChild(sr);
   const lr=document.createElement('div');lr.id='letRow';lr.className='letrow';lr.hidden=true;
-  for(let i=0;i<18;i++){const b=document.createElement('button');b.className='key letkey';b.dataset.k='';lr.appendChild(b)}kp.prepend(lr);
+  for(let i=0;i<26;i++){const b=document.createElement('button');b.className='key letkey';b.dataset.k='';lr.appendChild(b)}kp.prepend(lr);
   const del=document.createElement('button');del.className='key wide del';del.dataset.k='del';del.textContent='Delete';kp.appendChild(del);
   const en=document.createElement('button');en.className='key wide enter';en.dataset.k='enter';en.textContent='Enter';kp.appendChild(en);
   kp.addEventListener('click',e=>{const k=e.target.closest('.key');if(k){press(k.dataset.k);k.blur()}});
@@ -1240,11 +1245,11 @@ function showWordIntro(){
   openSheet(`<h2>🔤 New: word + numbers</h2>
     <p>Every code is now <b>a 5-letter word, then 4 numbers</b>.</p>
     <ol class="xi">
-      <li><b>Everyone gets the same word</b>, made from the 18 letters on the keypad. Letters can appear more than once.</li>
+      <li><b>Everyone gets the same word</b>, a real word. Letters can appear more than once.</li>
       <li><b>Your 4 numbers are yours alone.</b> Every player has different numbers, so no two codes are the same.</li>
       <li><b>Type the word first, then the numbers.</b> Any letters are fine. Your guesses don't have to be real words.</li>
       <li><b>Green and orange work as normal.</b> Letters only count in the word, numbers only in the numbers.</li>
-      <li><b>Each letter has a number</b> in its corner, 1 to 18 in alphabetical order. The ▲▼ arrows on a letter mean "later" or "earlier" in that order, just like higher and lower for numbers.</li>
+      <li><b>Each letter has a number</b> in its corner: its place in the alphabet, A = 1 to Z = 26. The ▲▼ arrows on a letter mean "later" or "earlier" in that order, just like higher and lower for numbers.</li>
     </ol>
     <p class="muted" style="font-size:13px">Scoring, leagues, divisions and ⭐ bonuses work as normal. Challenges you set for friends are still just numbers.${TEST?' <b>This is the test page: nothing you play here is saved to the leaderboard.</b>':''}</p>
     <button class="btn primary" id="wiGo" style="flex:none;height:auto;min-height:48px">Got it, let's play</button>`,sh=>{sh.querySelector('#wiGo').onclick=()=>closeSheet()});
@@ -1267,9 +1272,10 @@ function showXmasIntro(){
 function showHelp(){
   openSheet(`<h2>How to play</h2>
   <a class="shedlink" href="https://thepuzzleshed.com/">🛖 Tally is part of The Puzzle Shed. More puzzles →</a><p class="muted" style="margin-top:-8px">Tap the TALLY sign at the top any time to go back to the shed. <a href="https://thepuzzleshed.com/rules.html" target="_blank" rel="noopener">House rules and privacy</a></p>
-  ${WORD&&WL.length?`<div class="xmasnote" style="background:#eef4ea;border-color:#2f6b3a"><b>🔤 Word + numbers</b><br>Every code is a <b>5-letter word</b> (the same for everyone, from the 18 letters on the keypad), then <b>4 numbers</b> that are different for every player. Type the word first; guesses don't have to be real words. Each letter has a number 1–18 in alphabetical order, and the ▲▼ arrows use those numbers.</div>
+  ${WORD&&WL.length?`<div class="xmasnote" style="background:#eef4ea;border-color:#2f6b3a"><b>🔤 Word + numbers</b><br>Every code is a <b>5-letter word</b> (the same for everyone), then <b>4 numbers</b> that are different for every player. Type the word first; guesses don't have to be real words. Each letter's number is its place in the alphabet (A = 1, Z = 26), so ▲ means later in the alphabet and ▼ earlier.</div>
   <div class="helpopts"><label><input type="checkbox" id="optFill" ${prefs.autoFill!==false?'checked':''}> Fill in my greens on the next go</label>
-  <label><input type="checkbox" id="optFade" ${prefs.fadeKeys!==false?'checked':''}> Fade keys that can't go in the box I'm on</label></div>`:''}${XMAS&&SYMS.length?`<div class="xmasnote"><b>🎄 Christmas edition</b><br>Every code now hides <b>one Christmas symbol</b> among four numbers, in any box. Each code has its own four symbols on the keypad: ${SYMS.join(' ')}. Symbols go green or orange just like numbers. Each symbol is also <b>worth a number</b>, shown in its corner: ${SYMS.map((x,i)=>x+' = '+SYM_VALUES[i]).join(', ')}. The ▲▼ arrows use those values, and <b>=</b> means same value but not the same thing (a number and the symbol worth it). The clue talks about the numbers by box: "box 1" is the first box.</div>`:''}
+  <label><input type="checkbox" id="optFade" ${prefs.fadeKeys!==false?'checked':''}> Fade keys that can't go in the box I'm on</label>
+  <label><input type="checkbox" id="optQw" ${prefs.qwerty===true?'checked':''}> QWERTY keyboard (instead of A to Z)</label></div>`:''}${XMAS&&SYMS.length?`<div class="xmasnote"><b>🎄 Christmas edition</b><br>Every code now hides <b>one Christmas symbol</b> among four numbers, in any box. Each code has its own four symbols on the keypad: ${SYMS.join(' ')}. Symbols go green or orange just like numbers. Each symbol is also <b>worth a number</b>, shown in its corner: ${SYMS.map((x,i)=>x+' = '+SYM_VALUES[i]).join(', ')}. The ▲▼ arrows use those values, and <b>=</b> means same value but not the same thing (a number and the symbol worth it). The clue talks about the numbers by box: "box 1" is the first box.</div>`:''}
   <ol class="rules">
     <li>Crack the hidden 5-digit code in 7 guesses. Digits can repeat and the code can start with 0.</li>
     <li>Each code has a maths clue, like "the 2nd and 4th digits multiply to 24". It's hidden to start with: showing it costs 2 points off that code's score, but it's free for your last two goes. Players who paid for it get a 💡 on the leaderboard.</li>
@@ -1294,7 +1300,8 @@ function showHelp(){
   <p class="muted" style="font-size:12px">Tally © 2026 Mathew Doughty. All rights reserved.</p>`,sh=>{mountInstall(sh);
     const f=sh.querySelector('#optFill'),k=sh.querySelector('#optFade');
     if(f)f.onchange=()=>{prefs.autoFill=f.checked;store.set('tally.prefs',prefs);if(!f.checked){S.current=''}drawCurrent()};
-    if(k)k.onchange=()=>{prefs.fadeKeys=k.checked;store.set('tally.prefs',prefs);hintKeys()};});
+    if(k)k.onchange=()=>{prefs.fadeKeys=k.checked;store.set('tally.prefs',prefs);hintKeys()};
+    const q=sh.querySelector('#optQw');if(q)q.onchange=()=>{prefs.qwerty=q.checked;store.set('tally.prefs',prefs);drawKeys()};});
   prefs.seenHelp=true;store.set('tally.prefs',prefs);
 }
 
