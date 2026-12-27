@@ -552,7 +552,7 @@ const TEST=/\/test(\.html)?$/.test(location.pathname);
 const XMAS=!TEST&&(/[?&]xmas\b/.test(location.search)||isXmasRound(ROUND));
 /* Word edition: a 5-letter word everyone shares, then 4 numbers that are different for every player.
    All 26 letters on the keypad, A=1 to Z=26; the arrows use those numbers. */
-const WORD_FIRST=1e9, isWordRound=r=>r>=WORD_FIRST;
+const WORD_FIRST=133,   /* Monday 28 Dec, 6am */ isWordRound=r=>r>=WORD_FIRST;
 const WORD=!XMAS&&(TEST||isWordRound(ROUND));
 const WLEN=5, WDIG=4;
 let WL=[];                         // the letters on the keypad, A-Z order (values 1-26)
@@ -1042,15 +1042,15 @@ function maybeAnnounce(){
   const t=(c,cls,v)=>`<span class="ann-t ${cls}">${c}${v?`<i>${v}</i>`:''}</span>`;
   openSheet(`<h2>🎄 Merry Christmas from The Puzzle Shed!</h2>
     <p>Thank you for playing Tally over Christmas. I hope you all had a lovely few days, and thanks for putting up with Santa hiding in the codes!</p>
-    <h3 style="margin:14px 0 6px">Something new is coming 👀</h3>
-    <p>I'm going to trial a new version of Tally soon. Every code will start with a <b>5-letter word</b>, followed by <b>4 numbers</b>:</p>
+    <h3 style="margin:14px 0 6px">Something new starts tomorrow 👀</h3>
+    <p><b>From tomorrow morning (Monday, 6am)</b>, as the new week starts, Tally will trial a new version. Every code will start with a <b>5-letter word</b>, followed by <b>4 numbers</b>:</p>
     <div class="ann-row">${t('B','hit',2)}${t('L','near',12)}${t('I','',9)}${t('N','hit',14)}${t('D','near',4)}<span class="ann-gap"></span>${t('4','hit')}${t('?','')}${t('?','')}${t('?','')}</div>
     <ul class="ann-list">
       <li><b>Everyone gets the same word</b>, so there's still something to chat about: how fast did you spot it?</li>
       <li><b>Your 4 numbers are yours alone.</b> Every player gets their own, which keeps the leaderboard fair and fun for everyone.</li>
       <li>Same arrows, same greens and oranges, same points, leagues and divisions.</li>
     </ul>
-    <p>It'll be a <b>trial</b>, so nothing is set in stone. I'd really like to hear what you think, good or bad.</p>
+    <p>It's a <b>trial</b>, so nothing is set in stone. You'll get a quick guide before your first go tomorrow. I'd really like to hear what you think, good or bad.</p>
     <a class="btn" href="test.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;height:auto;min-height:46px;margin:10px 0 8px">🔎 Have a go at the sneak preview</a>
     <p class="muted" style="font-size:13px;margin:0 0 10px">The preview is still a work in progress, so it may change. It doesn't count towards your score, so play as much as you like.</p>
     <button class="btn primary" id="annChat" style="flex:none;height:auto;min-height:48px">💬 Tell us what you think in the chat</button>`,sh=>{
@@ -2396,13 +2396,13 @@ function shareText(){
   const n=S.remote?S.remote.guesses:S.guesses.length,sc=S.won?n:'X',pts=codePts(n);
   const head=S.mode==='daily'?`${XMAS?'🎄 ':''}${WORD?'🔤 ':''}Tally No. ${ROUND}  ${sc}/7 · ${pts} pts${S.clueUsed?' · 💡':''}`:
     S.mode==='challenge'?(S.won?`I cracked ${S.ch.setterName}'s Tally challenge in ${n}/${S.max}${(S.outcome||{}).o==='void'?'':` (+${S.ch.stake} pts)`}`:`${S.ch.setterName}'s Tally challenge beat me (X/${S.max})`):`Tally practice ${sc}/7`;
-  const rows=S.guesses.map(g=>score(g,S.code).state.map(s=>s==='hit'?'🟩':s==='near'?'🟨':'⬜').join(''));
+  const rows=S.guesses.map(g=>{const e=score(g,S.code).state.map(s=>s==='hit'?'🟩':s==='near'?'🟨':'⬜');if(e.length===WLEN+WDIG&&WORD)e.splice(WLEN,0,' ');return e.join('')});
   return [head+(S.secs?` · ⏱ ${fmtTime(S.secs)}`:''),...rows,SITE].join('\n');
 }
 function showResult(){
   if(S.mode==='challenge'){showChallengeResult();return}
   const n=S.remote?S.remote.guesses:S.guesses.length,pts=codePts(n);
-  const answer=[...S.code].map(d=>`<div class="tile ${S.won?'hit':'miss'}${isSym(d)?' sym':''}" data-v="${isSym(d)?symVal(d):''}"><span class="d">${show(d)}</span><span class="a"></span></div>`).join('');
+  const answer=[...S.code].map(d=>`<div class="tile ${S.won?'hit':'miss'}${isSym(d)?' sym':''}${isLet(d)?' let':''}" data-v="${hasVal(d)?symVal(d):''}"><span class="d">${show(d)}</span><span class="a"></span></div>`).join('');
   const title=S.won?`Cracked in ${n} · ${pts} pts${S.clueUsed&&S.mode==='daily'?' 💡':''}`:'Out of guesses · 0 pts';
   const timeLine=S.secs?`<div class="timeline"><span class="label">Time taken</span><b>${fmtTime(S.secs)}</b></div>`:'';
   let lbNote='';
