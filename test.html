@@ -413,6 +413,9 @@ body.word .row .tile:nth-child(6){grid-column:7}
 body.word .tile .d{font-size:calc(var(--tile) * .46);transform:translateY(2px)}
 body.word .tile .a{font-size:calc(var(--tile) * .24);top:1px;right:2px}
 body.word .tile.let[data-v]:not([data-v=""])::after{font-size:8px;left:2px;bottom:1px}
+.kbbar{display:flex;justify-content:flex-end;margin:0 0 6px}.kbbar[hidden]{display:none}
+.kbswap{border:none;border-radius:999px;padding:5px 12px;font:700 12px var(--body);background:rgba(255,248,235,.92);color:#3b2a10;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.helpopts select{font:inherit;margin-left:6px;max-width:100%}
 .helpopts{display:grid;gap:8px;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.04);font-size:14px}.helpopts input{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
 .keypad .key.nope{opacity:.22!important;filter:grayscale(1)}
 .tile.locked{background:var(--hit)!important;color:var(--on)!important;border-color:transparent!important;opacity:.85}
@@ -446,6 +449,7 @@ body.xmas .app{padding-top:20px}
   </header>
   <div class="clue" id="clue"><span class="clue-label" id="clueLabel">Today's clue</span><span class="clue-text" id="clueText"></span><span class="clock" id="clock" aria-label="Time taken">0:00</span></div>
   <main class="board-wrap"><div class="board" id="board" aria-live="polite"></div></main>
+  <div class="kbbar" id="kbBar" hidden><button type="button" id="kbSwap" class="kbswap"></button></div>
   <div class="keypad" id="keypad"></div>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -817,7 +821,7 @@ function drawKeys(){
   document.querySelectorAll('.key[data-k]').forEach(k=>{const d=k.dataset.k;if(/^\d$/.test(d))k.className='key'+(best[d]?' '+best[d]:'');else if(isSym(d))k.className='key symkey'+(best[d]?' '+best[d]:'');else if(k.classList.contains('letkey'))k.className='key letkey'+(best[d]?' '+best[d]:'');});
   const lr=$('letRow');if(lr){const on=WL.length>0&&S.mode!=='challenge';lr.hidden=!on;$('keypad').classList.toggle('word',on);
     setTimeout(hintKeys,0);
-    const qw=prefs.qwerty===true, order=qw?[...'QWERTYUIOPASDFGHJKLZXCVBNM'].filter(c=>WL.includes(c)):WL;$('keypad').classList.toggle('qw',on&&qw);
+    const qw=useQwerty(), order=qw?[...'QWERTYUIOPASDFGHJKLZXCVBNM'].filter(c=>WL.includes(c)):WL;$('keypad').classList.toggle('qw',on&&qw);
     lr.querySelectorAll('.key').forEach((k,i)=>{const c=order[i]||'',v=WL.indexOf(c)+1;if(k.dataset.k!==c){k.dataset.k=c;k.textContent=c;k.className='key letkey'+(best[c]?' '+best[c]:'')}k.dataset.v=v;k.setAttribute('aria-label',c+', number '+v)})}
   /* Symbol keys: show today's pictures, only when this game has symbols. */
   const sr=$('symRow');if(sr){const on=SYMS.length>0&&S.mode!=='challenge';sr.hidden=!on;$('keypad').classList.toggle('xmas',on);
@@ -825,6 +829,7 @@ function drawKeys(){
 }
 function buildKeypad(){
   const kp=$('keypad');
+  const sw=$('kbSwap');if(sw)sw.addEventListener('click',()=>{S.kb=useQwerty()?'abc':'qwerty';drawKeys();sw.blur()});   // for the rest of this code; the default stays as set in ?
   ['1','2','3','4','5','6','7','8','9','0'].forEach(d=>{const b=document.createElement('button');b.className='key';b.dataset.k=d;b.textContent=d;kp.appendChild(b)});
   const sr=document.createElement('div');sr.id='symRow';sr.className='symrow';sr.hidden=true;
   [...SYM_KEYS].forEach(c=>{const b=document.createElement('button');b.className='key symkey';b.dataset.k=c;sr.appendChild(b)});kp.appendChild(sr);
@@ -845,7 +850,7 @@ function hintKeys(){
   const kp=$('keypad');if(!kp)return;
   const on=WORD&&S.mode!=='challenge'&&!S.done&&WL.length;
   kp.querySelectorAll('.key[data-k]').forEach(k=>k.classList.remove('nope'));
-  kp.classList.toggle('nums',!!on&&S.current.length>=WLEN);
+  kp.classList.toggle('nums',!!on&&S.current.length>=WLEN);drawKbBar();
   if(!on||prefs.fadeKeys===false)return;
   const pos=S.current.length;if(pos>=LEN)return;
   let lo=-1,hi=99,fixed=null;const out=new Set();
@@ -863,6 +868,14 @@ function hintKeys(){
     if(ok&&fixed!=null)ok=c===fixed;
     else if(ok){const v=symVal(c);ok=v>lo&&v<hi&&!out.has(c)&&!out.has('@'+c)}
     k.classList.toggle('nope',!ok)});
+}
+/* Keyboard layout: by default QWERTY for your first go (easy to type a word), then A to Z
+   (easy to see what's earlier or later). The button above the keypad swaps it any time. */
+function useQwerty(){if(S.kb)return S.kb==='qwerty';const m=prefs.kb||'auto';return m==='qwerty'||(m==='auto'&&!S.guesses.length)}
+function drawKbBar(){
+  const bar=$('kbBar');if(!bar)return;
+  const on=WORD&&WL.length&&S.mode!=='challenge'&&!S.done&&S.current.length<WLEN;bar.hidden=!on;if(!on)return;
+  $('kbSwap').textContent=useQwerty()?'⌨ Switch to A–Z':'⌨ Switch to QWERTY';
 }
 function fillLocks(){const L=locks();while(S.current.length<LEN&&L[S.current.length]!=null)S.current+=L[S.current.length]}
 function press(k){
@@ -1275,7 +1288,7 @@ function showHelp(){
   ${WORD&&WL.length?`<div class="xmasnote" style="background:#eef4ea;border-color:#2f6b3a"><b>🔤 Word + numbers</b><br>Every code is a <b>5-letter word</b> (the same for everyone), then <b>4 numbers</b> that are different for every player. Type the word first; guesses don't have to be real words. Each letter's number is its place in the alphabet (A = 1, Z = 26), so ▲ means later in the alphabet and ▼ earlier.</div>
   <div class="helpopts"><label><input type="checkbox" id="optFill" ${prefs.autoFill!==false?'checked':''}> Fill in my greens on the next go</label>
   <label><input type="checkbox" id="optFade" ${prefs.fadeKeys!==false?'checked':''}> Fade keys that can't go in the box I'm on</label>
-  <label><input type="checkbox" id="optQw" ${prefs.qwerty===true?'checked':''}> QWERTY keyboard (instead of A to Z)</label></div>`:''}${XMAS&&SYMS.length?`<div class="xmasnote"><b>🎄 Christmas edition</b><br>Every code now hides <b>one Christmas symbol</b> among four numbers, in any box. Each code has its own four symbols on the keypad: ${SYMS.join(' ')}. Symbols go green or orange just like numbers. Each symbol is also <b>worth a number</b>, shown in its corner: ${SYMS.map((x,i)=>x+' = '+SYM_VALUES[i]).join(', ')}. The ▲▼ arrows use those values, and <b>=</b> means same value but not the same thing (a number and the symbol worth it). The clue talks about the numbers by box: "box 1" is the first box.</div>`:''}
+  <label>Keyboard: <select id="optKb"><option value="auto">QWERTY for my first go, then A to Z</option><option value="qwerty">Always QWERTY</option><option value="abc">Always A to Z</option></select></label></div>`:''}${XMAS&&SYMS.length?`<div class="xmasnote"><b>🎄 Christmas edition</b><br>Every code now hides <b>one Christmas symbol</b> among four numbers, in any box. Each code has its own four symbols on the keypad: ${SYMS.join(' ')}. Symbols go green or orange just like numbers. Each symbol is also <b>worth a number</b>, shown in its corner: ${SYMS.map((x,i)=>x+' = '+SYM_VALUES[i]).join(', ')}. The ▲▼ arrows use those values, and <b>=</b> means same value but not the same thing (a number and the symbol worth it). The clue talks about the numbers by box: "box 1" is the first box.</div>`:''}
   <ol class="rules">
     <li>Crack the hidden 5-digit code in 7 guesses. Digits can repeat and the code can start with 0.</li>
     <li>Each code has a maths clue, like "the 2nd and 4th digits multiply to 24". It's hidden to start with: showing it costs 2 points off that code's score, but it's free for your last two goes. Players who paid for it get a 💡 on the leaderboard.</li>
@@ -1301,7 +1314,7 @@ function showHelp(){
     const f=sh.querySelector('#optFill'),k=sh.querySelector('#optFade');
     if(f)f.onchange=()=>{prefs.autoFill=f.checked;store.set('tally.prefs',prefs);if(!f.checked){S.current=''}drawCurrent()};
     if(k)k.onchange=()=>{prefs.fadeKeys=k.checked;store.set('tally.prefs',prefs);hintKeys()};
-    const q=sh.querySelector('#optQw');if(q)q.onchange=()=>{prefs.qwerty=q.checked;store.set('tally.prefs',prefs);drawKeys()};});
+    const q=sh.querySelector('#optKb');if(q){q.value=prefs.kb||'auto';q.onchange=()=>{prefs.kb=q.value;store.set('tally.prefs',prefs);drawKeys()}}});
   prefs.seenHelp=true;store.set('tally.prefs',prefs);
 }
 
