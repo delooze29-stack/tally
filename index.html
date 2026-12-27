@@ -1068,8 +1068,11 @@ function maybeAnnounce(){
   annShown=true;showTrial();
 }
 let annShown=false;
+/* The vote and the feedback chat open at 12pm on Sunday 27 Dec (code 131's day). */
+const TRIAL_OPEN=Date.UTC(2026,11,27,12);
+const trialOpen=()=>Date.now()>=TRIAL_OPEN;
 function showTrial(){
-  const live=ROUND>=WORD_FIRST;
+  const live=ROUND>=WORD_FIRST, open=trialOpen();
   const t=(c,cls,v)=>`<span class="ann-t ${cls}">${c}${v?`<i>${v}</i>`:''}</span>`;
   openSheet(`${live?'<h2>🔤 The new Tally trial</h2>':`<h2>🎄 Merry Christmas from The Puzzle Shed!</h2>
     <p>Thank you for playing Tally over Christmas. I hope you all had a lovely few days, and thanks for putting up with Santa hiding in the codes!</p>
@@ -1084,8 +1087,10 @@ function showTrial(){
     <p>It's a <b>trial</b>, so nothing is set in stone.${live?'':' You\'ll get a quick guide before your first go tomorrow.'} I'd really like to hear what you think, good or bad.</p>
     <a class="btn" href="test.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;height:auto;min-height:46px;margin:10px 0 8px">🔎 Have a go at the sneak preview</a>
     <p class="muted" style="font-size:13px;margin:0 0 10px">The preview is still a work in progress, so it may change. It doesn't count towards your score, so play as much as you like.</p>
-    <div class="pollbox" id="annPoll"><p class="muted">Loading the poll…</p></div>
-    <button class="btn primary" id="annChat" style="flex:none;height:auto;min-height:48px">💬 Chat about the new version</button>`,sh=>{
+    ${open?`<div class="pollbox" id="annPoll"><p class="muted">Loading the poll…</p></div>
+    <button class="btn primary" id="annChat" style="flex:none;height:auto;min-height:48px">💬 Chat about the new version</button>`:
+    `<div class="pollbox"><b>🗳️ Vote and chat open at 12pm today</b><p class="muted" style="margin:4px 0 0;font-size:13px">From 12 noon you'll be able to vote on the new version and chat about it right here. Pop back in later!</p></div>`}`,sh=>{
+      if(!open)return;
       fillPoll(sh.querySelector('#annPoll'));
       sh.querySelector('#annChat').onclick=()=>{closeSheet();setTimeout(showFeedbackChat,250)};
     });
@@ -2518,8 +2523,8 @@ else if(isNewHome())authReady.then(()=>{if(!user&&!modal)showMoved();else store.
 else if(!prefs.seenHelp&&!TEST)setTimeout(()=>{if(XMAS&&SYMS.length)prefs.seenXmas=true;if(WORD)prefs.seenWord=true;showHelp()},300);
 else if(XMAS&&SYMS.length&&!prefs.seenXmas&&S.mode==='daily')setTimeout(showXmasIntro,300);
 else if(WORD&&!prefs[TEST?'seenWordTest':'seenWord']&&S.mode==='daily')setTimeout(()=>{prefs[TEST?'seenWordTest':'seenWord']=true;showWordIntro()},300);
-else authReady.then(()=>{if(S.mode==='daily'&&S.done&&!modal)setTimeout(showResult,300)});
-setTimeout(()=>authReady.then(maybeAnnounce),2500);
+else authReady.then(()=>setTimeout(()=>{if(modal)return;maybeAnnounce();if(!modal&&S.mode==='daily'&&S.done)showResult()},300));
+setTimeout(()=>authReady.then(()=>{if(!modal)maybeAnnounce()}),2500);
 })();
 </script>
 </body>
