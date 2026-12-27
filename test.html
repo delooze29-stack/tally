@@ -420,6 +420,11 @@ body.word .tile.let[data-v]:not([data-v=""])::after{font-size:8px;left:2px;botto
 .ann-t{position:relative;width:30px;height:34px;border-radius:6px;display:grid;place-items:center;font:700 17px var(--mono);background:#4a5a52;color:#fff}
 .ann-t.hit{background:var(--hit)}.ann-t.near{background:var(--near)}.ann-t i{position:absolute;left:2px;bottom:1px;font:800 8px var(--mono);font-style:normal;opacity:.85}
 .ann-list{padding-left:20px;margin:6px 0 10px}.ann-list li{margin-bottom:6px;line-height:1.4}
+.pollbox{margin:10px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e2c36a}
+.pollopt{position:relative;display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #d8c7a0;background:#fffdf7;font:600 14px var(--body);color:#2b2112;overflow:hidden;cursor:pointer}
+.pollopt.mine{border:2px solid var(--hit)}
+.pollopt .pbar{position:absolute;left:0;top:0;bottom:0;background:rgba(47,107,58,.16);z-index:0}
+.pollopt .plab,.pollopt .ppc{position:relative;z-index:1}.pollopt .plab{flex:1}.pollopt .ppc{font:800 13px var(--mono)}
 .helpopts{display:grid;gap:8px;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.04);font-size:14px}.helpopts input{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
 .keypad .key.nope{opacity:.22!important;filter:grayscale(1)}
 .tile.locked{background:var(--hit)!important;color:var(--on)!important;border-color:transparent!important;opacity:.85}
@@ -1036,6 +1041,25 @@ function closeSheet(){modal=false;$('scrim').hidden=true;clearInterval(tick);if(
 /* One-off message to everyone, shown after they finish their first code from Monday 28 Dec (code 133). */
 /* Shown after the morning code and again after the evening code on Sun 27 Dec (codes 131 and 132). */
 const ANN_FROM=131, ANN_TO=132, ANN_ID='ann-2026-12-word-'+ROUND;
+/* Poll during the first week of the word trial (codes 133 to 146, Mon 28 Dec to Sun 3 Jan). */
+const POLL_ID='word-trial-1', POLL_FROM=133, POLL_TO=146;
+const POLL_OPTS=[['word','🔤 Keep the new word + numbers version'],['classic','🔢 Go back to classic (5 numbers, same for everyone)'],['own','🎲 Classic 5 numbers, but everyone gets their own code']];
+const pollOn=()=>!TEST&&ROUND>=POLL_FROM&&ROUND<=POLL_TO;
+async function fillPoll(box){
+  if(!box)return;
+  if(!user){box.innerHTML=`<b>🗳️ Have your say on the new version</b><p class="muted" style="margin:4px 0 0;font-size:13px">Sign in to vote.</p>`;return}
+  let votes=[];try{votes=(await db.collection('votes').get()).docs.map(d=>({uid:d.id,...d.data()})).filter(v=>v.poll===POLL_ID)}catch(e){box.innerHTML='<p class="muted">The poll is being set up. Check back soon.</p>';return}
+  const mine=(votes.find(v=>v.uid===user.uid)||{}).choice, n=votes.length;
+  box.innerHTML=`<b>🗳️ Have your say on the new version</b><p class="muted" style="margin:2px 0 8px;font-size:13px">Vote any time this week (until Sunday night). You can change your vote.</p>`+
+    POLL_OPTS.map(([k,l])=>{const c=votes.filter(v=>v.choice===k).length,pc=n?Math.round(100*c/n):0;
+      return `<button type="button" class="pollopt${mine===k?' mine':''}" data-v="${k}"><span class="pbar" style="width:${mine?pc:0}%"></span><span class="plab">${l}</span>${mine?`<span class="ppc">${pc}%</span>`:''}</button>`}).join('')+
+    (mine?`<p class="muted" style="font-size:12px;margin:6px 0 0">${n} vote${n===1?'':'s'} so far. Thanks for voting!</p>`:'');
+  box.querySelectorAll('.pollopt').forEach(b=>b.onclick=async()=>{
+    box.style.opacity=.6;
+    try{await db.collection('votes').doc(user.uid).set({choice:b.dataset.v,name:player?player.name:'',poll:POLL_ID,ts:firebase.firestore.FieldValue.serverTimestamp()})}
+    catch(e){console.warn(e);toast('Could not save your vote. Try again.')}
+    box.style.opacity=1;fillPoll(box)});
+}
 function maybeAnnounce(){
   if(TEST||modal||!S||S.mode!=='daily'||!(S.done||S.remote)||ROUND<ANN_FROM||ROUND>ANN_TO||prefs[ANN_ID])return;
   prefs[ANN_ID]=true;store.set('tally.prefs',prefs);
@@ -1293,6 +1317,8 @@ function showWordIntro(){
       <li><b>Each letter has a number</b> in its corner: its place in the alphabet, A = 1 to Z = 26. The ▲▼ arrows on a letter mean "later" or "earlier" in that order, just like higher and lower for numbers.</li>
     </ol>
     <p class="muted" style="font-size:13px">Scoring, leagues, divisions and ⭐ bonuses work as normal. Challenges you set for friends are still just numbers.${TEST?' <b>This is a sneak preview and still a work in progress, so things may change before it goes live. Nothing you play here counts towards your scores.</b>':''}</p>
+    ${!TEST?`<p style="font-size:14px;margin:0 0 8px">It's a trial this week, and there's a poll after each code so you can tell me what you think.</p>
+    <a class="btn" href="test.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;height:auto;min-height:46px;margin:0 0 8px">🔎 Practise first on the preview (doesn't count)</a>`:''}
     <button class="btn primary" id="wiGo" style="flex:none;height:auto;min-height:48px">Got it, let's play</button>`,sh=>{sh.querySelector('#wiGo').onclick=()=>closeSheet()});
 }
 function showXmasIntro(){
@@ -2417,6 +2443,7 @@ function showResult(){
   ${lbNote}
   <div class="actions"><button class="btn primary" id="shareBtn">Copy result</button>${S.mode==='daily'?'<button class="btn" id="lbBtn">Leaderboard</button>':''}</div>
   ${S.mode==='daily'?`<button class="btn chatbtn" id="chatBtn">💬 Chat about this code<span id="chatN"></span></button>`:''}
+  ${S.mode==='daily'&&pollOn()?`<div class="pollbox" id="pollBox"><p class="muted">Loading the poll…</p></div>`:''}
   <div id="copyArea"></div>
   ${S.mode==='daily'?installHTML():''}
   <div class="actions"><button class="btn" id="practiceBtn">${S.mode==='daily'?'Practice code':'Play another'}</button>${S.mode==='practice'?`<button class="btn" id="dailyBtn">Back to today's code</button>`:''}</div>
@@ -2429,6 +2456,7 @@ function showResult(){
       try{navigator.clipboard.writeText(txt).then(()=>toast('Result copied. Paste it on Facebook or WhatsApp'),fallback)}catch(e){fallback()}
     });
     const lb=sh.querySelector('#lbBtn');if(lb)lb.addEventListener('click',()=>showBoard('today'));
+    fillPoll(sh.querySelector('#pollBox'));
     const cb=sh.querySelector('#chatBtn');if(cb){cb.addEventListener('click',showChat);chatCount().then(n=>{const e=$('chatN');if(e&&n)e.textContent=` (${n})`})}
     sh.querySelector('#practiceBtn').addEventListener('click',()=>{closeSheet();startPractice()});
     const db2=sh.querySelector('#dailyBtn');if(db2)db2.addEventListener('click',()=>{closeSheet();startDaily()});
