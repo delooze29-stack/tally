@@ -801,7 +801,9 @@ function drawCurrent(){
   if(S.done)return;const r=S.guesses.length;if(r>=S.max)return;
   if(!S.current)fillLocks();const LK=locks();
   const tiles=$('board').children[r].children;
-  for(let i=0;i<LEN;i++){const d=S.current[i]||'';tiles[i].className='tile'+(d?' typed':'')+(isSym(d)?' sym':'')+(isLet(d)?' let':'');tiles[i].querySelector('.d').textContent=show(d);tiles[i].dataset.v=hasVal(d)?symVal(d):'';tiles[i].querySelector('.a').textContent='';if(LK[i]!=null&&d)tiles[i].classList.add('locked')}
+  for(let i=0;i<LEN;i++){const d=S.current[i]||'';tiles[i].className='tile'+(d?' typed':'')+(isSym(d)?' sym':'')+(isLet(d)?' let':'');tiles[i].querySelector('.d').textContent=show(d);tiles[i].dataset.v=hasVal(d)?symVal(d):'';tiles[i].querySelector('.a').textContent='';if(LK[i]!=null&&d)tiles[i].classList.add('locked');
+    /* greens further along the row show straight away, ready to be skipped over */
+    if(LK[i]!=null&&!d){tiles[i].className='tile locked'+(isLet(LK[i])?' let':'');tiles[i].querySelector('.d').textContent=LK[i];tiles[i].dataset.v=hasVal(LK[i])?symVal(LK[i]):''}}
   hintKeys();
 }
 function drawKeys(){
