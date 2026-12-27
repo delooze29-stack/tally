@@ -416,6 +416,10 @@ body.word .tile.let[data-v]:not([data-v=""])::after{font-size:8px;left:2px;botto
 .kbbar{display:flex;justify-content:flex-end;margin:0 0 6px}.kbbar[hidden]{display:none}
 .kbswap{border:none;border-radius:999px;padding:5px 12px;font:700 12px var(--body);background:rgba(255,248,235,.92);color:#3b2a10;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .helpopts select{font:inherit;margin-left:6px;max-width:100%}
+.ann-row{display:flex;gap:4px;margin:8px 0 10px;flex-wrap:nowrap}.ann-gap{width:8px}
+.ann-t{position:relative;width:30px;height:34px;border-radius:6px;display:grid;place-items:center;font:700 17px var(--mono);background:#4a5a52;color:#fff}
+.ann-t.hit{background:var(--hit)}.ann-t.near{background:var(--near)}.ann-t i{position:absolute;left:2px;bottom:1px;font:800 8px var(--mono);font-style:normal;opacity:.85}
+.ann-list{padding-left:20px;margin:6px 0 10px}.ann-list li{margin-bottom:6px;line-height:1.4}
 .helpopts{display:grid;gap:8px;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.04);font-size:14px}.helpopts input{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
 .keypad .key.nope{opacity:.22!important;filter:grayscale(1)}
 .tile.locked{background:var(--hit)!important;color:var(--on)!important;border-color:transparent!important;opacity:.85}
@@ -1028,7 +1032,30 @@ function openSheet(html,mount){
   $('sheet').innerHTML='<button class="close" aria-label="Close" data-close>✕</button>'+html;$('scrim').hidden=false;$('sheet').scrollTop=0;
   if(mount)mount($('sheet'));
 }
-function closeSheet(){modal=false;$('scrim').hidden=true;clearInterval(tick);if(askPending)setTimeout(maybeAskPush,400)}
+function closeSheet(){modal=false;$('scrim').hidden=true;clearInterval(tick);if(askPending)setTimeout(maybeAskPush,400);else setTimeout(maybeAnnounce,400)}
+/* One-off message to everyone, shown after they finish their first code from Monday 28 Dec (code 133). */
+const ANN_ID='ann-2026-12-word', ANN_FROM=133, ANN_TO=160;
+function maybeAnnounce(){
+  if(TEST||modal||!S||S.mode!=='daily'||!(S.done||S.remote)||ROUND<ANN_FROM||ROUND>ANN_TO||prefs[ANN_ID])return;
+  prefs[ANN_ID]=true;store.set('tally.prefs',prefs);
+  const t=(c,cls,v)=>`<span class="ann-t ${cls}">${c}${v?`<i>${v}</i>`:''}</span>`;
+  openSheet(`<h2>🎄 Merry Christmas from The Puzzle Shed!</h2>
+    <p>Thank you for playing Tally over Christmas. I hope you all had a lovely few days, and thanks for putting up with Santa hiding in the codes!</p>
+    <h3 style="margin:14px 0 6px">Something new is coming 👀</h3>
+    <p>I'm going to trial a new version of Tally soon. Every code will start with a <b>5-letter word</b>, followed by <b>4 numbers</b>:</p>
+    <div class="ann-row">${t('B','hit',2)}${t('L','near',12)}${t('I','',9)}${t('N','hit',14)}${t('D','near',4)}<span class="ann-gap"></span>${t('4','hit')}${t('?','')}${t('?','')}${t('?','')}</div>
+    <ul class="ann-list">
+      <li><b>Everyone gets the same word</b>, so there's still something to chat about: how fast did you spot it?</li>
+      <li><b>Your 4 numbers are yours alone.</b> Every player gets their own, which keeps the leaderboard fair and fun for everyone.</li>
+      <li>Same arrows, same greens and oranges, same points, leagues and divisions.</li>
+    </ul>
+    <p>It'll be a <b>trial</b>, so nothing is set in stone. I'd really like to hear what you think, good or bad.</p>
+    <a class="btn" href="test.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;height:auto;min-height:46px;margin:10px 0 8px">🔎 Have a go at the sneak preview</a>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">The preview doesn't count towards your score, so play as much as you like.</p>
+    <button class="btn primary" id="annChat" style="flex:none;height:auto;min-height:48px">💬 Tell us what you think in the chat</button>`,sh=>{
+      sh.querySelector('#annChat').onclick=()=>{closeSheet();setTimeout(showChat,250)};
+    });
+}
 /* Close only on a deliberate tap on the dark backdrop: the press must start AND end there,
    so dragging out of a text box (selecting a name, autofill menus) never closes the window.
    Windows with a sign-in form never close from the backdrop at all, only from the X. */
@@ -2447,6 +2474,7 @@ else if(!prefs.seenHelp&&!TEST)setTimeout(()=>{if(XMAS&&SYMS.length)prefs.seenXm
 else if(XMAS&&SYMS.length&&!prefs.seenXmas&&S.mode==='daily')setTimeout(showXmasIntro,300);
 else if(WORD&&!prefs[TEST?'seenWordTest':'seenWord']&&S.mode==='daily')setTimeout(()=>{prefs[TEST?'seenWordTest':'seenWord']=true;showWordIntro()},300);
 else authReady.then(()=>{if(S.mode==='daily'&&S.done&&!modal)setTimeout(showResult,300)});
+setTimeout(()=>authReady.then(maybeAnnounce),2500);
 })();
 </script>
 </body>
