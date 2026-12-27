@@ -1034,7 +1034,8 @@ function openSheet(html,mount){
 }
 function closeSheet(){modal=false;$('scrim').hidden=true;clearInterval(tick);if(askPending)setTimeout(maybeAskPush,400);else setTimeout(maybeAnnounce,400)}
 /* One-off message to everyone, shown after they finish their first code from Monday 28 Dec (code 133). */
-const ANN_ID='ann-2026-12-word', ANN_FROM=133, ANN_TO=160;
+/* Shown after the morning code and again after the evening code on Mon 28 Dec (codes 133 and 134). */
+const ANN_FROM=133, ANN_TO=134, ANN_ID='ann-2026-12-word-'+ROUND;
 function maybeAnnounce(){
   if(TEST||modal||!S||S.mode!=='daily'||!(S.done||S.remote)||ROUND<ANN_FROM||ROUND>ANN_TO||prefs[ANN_ID])return;
   prefs[ANN_ID]=true;store.set('tally.prefs',prefs);
