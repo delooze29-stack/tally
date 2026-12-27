@@ -172,6 +172,17 @@ await t('player cannot award self bonus', () => setDoc(doc(db('A'), 'bonus', 'c1
 await t('player cannot change bonus', () => updateDoc(doc(db('A'), 'bonus', 'c100067_A'), { pts: 50 }), false);
 await t('player cannot edit divisions', () => setDoc(doc(db('A'), 'weekly', 'w5'), { week: 5, div1: [{ uid: 'A' }] }), false);
 
+// ---- poll votes
+const vote = (u, choice, extra = {}) => () => setDoc(doc(db(u), 'votes', u), { choice, name: 'Ann', poll: 'word-trial-1', ts: serverTimestamp(), ...extra });
+await t('A votes', vote('A', 'word'), true);
+await t('A changes vote', vote('A', 'own'), true);
+await t('anyone reads votes', () => getDocs(collection(env.unauthenticatedContext().firestore(), 'votes')), true);
+await t('B cannot vote as A', () => setDoc(doc(db('B'), 'votes', 'A'), { choice: 'word', name: 'Bob', poll: 'word-trial-1', ts: serverTimestamp() }), false);
+await t('bad choice blocked', vote('B', 'maybe'), false);
+await t('extra field blocked', vote('B', 'word', { n: 5 }), false);
+await t('signed-out cannot vote', () => setDoc(doc(env.unauthenticatedContext().firestore(), 'votes', 'X'), { choice: 'word', name: 'X', poll: 'word-trial-1', ts: serverTimestamp() }), false);
+await t('cannot delete vote', () => deleteDoc(doc(db('A'), 'votes', 'A')), false);
+
 await env.cleanup();
 const txt = `${fails ? 'FAILED' : 'ALL PASSED'} (${out.length - fails}/${out.length})\n` + out.join('\n') + '\n';
 fs.writeFileSync('results.txt', txt); console.log(txt);

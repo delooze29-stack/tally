@@ -163,6 +163,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Poll: one vote per player (the document id is their account), which they can change.
+    match /votes/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['choice', 'name', 'poll', 'ts'])
+        && request.resource.data.choice in ['word', 'classic', 'own']
+        && request.resource.data.poll == 'word-trial-1'
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.ts == request.time;
+      allow delete: if false;
+    }
+
     // Used only by the notification sender.
     match /meta/{doc} {
       allow read, write: if false;
