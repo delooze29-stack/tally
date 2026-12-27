@@ -183,6 +183,11 @@ await t('extra field blocked', vote('B', 'word', { n: 5 }), false);
 await t('signed-out cannot vote', () => setDoc(doc(env.unauthenticatedContext().firestore(), 'votes', 'X'), { choice: 'word', name: 'X', poll: 'word-trial-1', ts: serverTimestamp() }), false);
 await t('cannot delete vote', () => deleteDoc(doc(db('A'), 'votes', 'A')), false);
 
+// ---- trial feedback chat (round 1): open to any signed-in player
+await t('A posts in feedback chat without a score', () => setDoc(doc(db('A'), 'comments', 'fb1'), { uid: 'A', name: 'Ann', round: 1, text: 'like it', ts: serverTimestamp() }), true);
+await t('A cannot post in a code chat without a score', () => setDoc(doc(db('A'), 'comments', 'fb2'), { uid: 'A', name: 'Ann', round: 100500, text: 'x', ts: serverTimestamp() }), false);
+await t('signed-out cannot post feedback', () => setDoc(doc(env.unauthenticatedContext().firestore(), 'comments', 'fb3'), { uid: 'A', name: 'Ann', round: 1, text: 'x', ts: serverTimestamp() }), false);
+
 await env.cleanup();
 const txt = `${fails ? 'FAILED' : 'ALL PASSED'} (${out.length - fails}/${out.length})\n` + out.join('\n') + '\n';
 fs.writeFileSync('results.txt', txt); console.log(txt);
