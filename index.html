@@ -1038,19 +1038,21 @@ function openSheet(html,mount){
   if(mount)mount($('sheet'));
 }
 function closeSheet(){modal=false;$('scrim').hidden=true;clearInterval(tick);if(askPending)setTimeout(maybeAskPush,400);else setTimeout(maybeAnnounce,400)}
-/* One-off message to everyone, shown after they finish their first code from Monday 28 Dec (code 133). */
+/* Trial message: on Sunday 27 Dec it shows every time the app opens; during the trial week it shows each time
+   until the player has voted. Comes with its own feedback chat and the poll. */
+const ANN_FROM=131, ANN_TO=146;
 /* Shown after the morning code and again after the evening code on Sun 27 Dec (codes 131 and 132). */
-const ANN_FROM=131, ANN_TO=132, ANN_ID='ann-2026-12-word-'+ROUND;
 /* Poll during the first week of the word trial (codes 133 to 146, Mon 28 Dec to Sun 3 Jan). */
 const POLL_ID='word-trial-1', POLL_FROM=133, POLL_TO=146;
 const POLL_OPTS=[['word','🔤 Keep the new word + numbers version'],['classic','🔢 Go back to classic (5 numbers, same for everyone)'],['own','🎲 Classic 5 numbers, but everyone gets their own code']];
-const pollOn=()=>!TEST&&ROUND>=POLL_FROM&&ROUND<=POLL_TO;
+const pollOn=()=>!TEST&&ROUND>=POLL_FROM&&ROUND<=POLL_TO;   // in the result screen; the trial message has it from Sunday
 async function fillPoll(box){
   if(!box)return;
   if(!user){box.innerHTML=`<b>🗳️ Have your say on the new version</b><p class="muted" style="margin:4px 0 0;font-size:13px">Sign in to vote.</p>`;return}
   let votes=[];try{votes=(await db.collection('votes').get()).docs.map(d=>({uid:d.id,...d.data()})).filter(v=>v.poll===POLL_ID)}catch(e){box.innerHTML='<p class="muted">The poll is being set up. Check back soon.</p>';return}
   const mine=(votes.find(v=>v.uid===user.uid)||{}).choice, n=votes.length;
-  box.innerHTML=`<b>🗳️ Have your say on the new version</b><p class="muted" style="margin:2px 0 8px;font-size:13px">Vote any time this week (until Sunday night). You can change your vote.</p>`+
+  if(mine&&!prefs.votedTrial){prefs.votedTrial=true;store.set('tally.prefs',prefs)}
+  box.innerHTML=`<b>🗳️ Have your say on the new version</b><p class="muted" style="margin:2px 0 8px;font-size:13px">Vote any time until Sunday 3 January. You can change your vote.</p>`+
     POLL_OPTS.map(([k,l])=>{const c=votes.filter(v=>v.choice===k).length,pc=n?Math.round(100*c/n):0;
       return `<button type="button" class="pollopt${mine===k?' mine':''}" data-v="${k}"><span class="pbar" style="width:${mine?pc:0}%"></span><span class="plab">${l}</span>${mine?`<span class="ppc">${pc}%</span>`:''}</button>`}).join('')+
     (mine?`<p class="muted" style="font-size:12px;margin:6px 0 0">${n} vote${n===1?'':'s'} so far. Thanks for voting!</p>`:'');
@@ -1061,25 +1063,36 @@ async function fillPoll(box){
     box.style.opacity=1;fillPoll(box)});
 }
 function maybeAnnounce(){
-  if(TEST||modal||!S||S.mode!=='daily'||!(S.done||S.remote)||ROUND<ANN_FROM||ROUND>ANN_TO||prefs[ANN_ID])return;
-  prefs[ANN_ID]=true;store.set('tally.prefs',prefs);
+  if(TEST||modal||!S||S.mode!=='daily'||ROUND<ANN_FROM||ROUND>ANN_TO||annShown)return;
+  if(ROUND>=POLL_FROM&&prefs.votedTrial)return;
+  annShown=true;showTrial();
+}
+let annShown=false;
+function showTrial(){
+  const live=ROUND>=WORD_FIRST;
   const t=(c,cls,v)=>`<span class="ann-t ${cls}">${c}${v?`<i>${v}</i>`:''}</span>`;
-  openSheet(`<h2>🎄 Merry Christmas from The Puzzle Shed!</h2>
+  openSheet(`${live?'<h2>🔤 The new Tally trial</h2>':`<h2>🎄 Merry Christmas from The Puzzle Shed!</h2>
     <p>Thank you for playing Tally over Christmas. I hope you all had a lovely few days, and thanks for putting up with Santa hiding in the codes!</p>
-    <h3 style="margin:14px 0 6px">Something new starts tomorrow 👀</h3>
-    <p><b>From tomorrow morning (Monday, 6am)</b>, as the new week starts, Tally will trial a new version. Every code will start with a <b>5-letter word</b>, followed by <b>4 numbers</b>:</p>
+    <h3 style="margin:14px 0 6px">Something new starts tomorrow 👀</h3>`}
+    <p>${live?'This week Tally is trialling a new version.':'<b>From tomorrow morning (Monday, 6am)</b>, as the new week starts, Tally will trial a new version.'} Every code will start with a <b>5-letter word</b>, followed by <b>4 numbers</b>:</p>
     <div class="ann-row">${t('B','hit',2)}${t('L','near',12)}${t('I','',9)}${t('N','hit',14)}${t('D','near',4)}<span class="ann-gap"></span>${t('4','hit')}${t('?','')}${t('?','')}${t('?','')}</div>
     <ul class="ann-list">
       <li><b>Everyone gets the same word</b>, so there's still something to chat about: how fast did you spot it?</li>
       <li><b>Your 4 numbers are yours alone.</b> Every player gets their own, which keeps the leaderboard fair and fun for everyone.</li>
       <li>Same arrows, same greens and oranges, same points, leagues and divisions.</li>
     </ul>
-    <p>It's a <b>trial</b>, so nothing is set in stone. You'll get a quick guide before your first go tomorrow. I'd really like to hear what you think, good or bad.</p>
+    <p>It's a <b>trial</b>, so nothing is set in stone.${live?'':' You\'ll get a quick guide before your first go tomorrow.'} I'd really like to hear what you think, good or bad.</p>
     <a class="btn" href="test.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;height:auto;min-height:46px;margin:10px 0 8px">🔎 Have a go at the sneak preview</a>
     <p class="muted" style="font-size:13px;margin:0 0 10px">The preview is still a work in progress, so it may change. It doesn't count towards your score, so play as much as you like.</p>
-    <button class="btn primary" id="annChat" style="flex:none;height:auto;min-height:48px">💬 Tell us what you think in the chat</button>`,sh=>{
-      sh.querySelector('#annChat').onclick=()=>{closeSheet();setTimeout(showChat,250)};
+    <div class="pollbox" id="annPoll"><p class="muted">Loading the poll…</p></div>
+    <button class="btn primary" id="annChat" style="flex:none;height:auto;min-height:48px">💬 Chat about the new version</button>`,sh=>{
+      fillPoll(sh.querySelector('#annPoll'));
+      sh.querySelector('#annChat').onclick=()=>{closeSheet();setTimeout(showFeedbackChat,250)};
     });
+}
+function showFeedbackChat(){
+  chatRound=FEEDBACK_ROUND;
+  openSheet(`<h2>💬 The new version: your thoughts</h2><p class="muted" style="margin-top:-8px">Open to everyone, whether you've played yet or not. Please keep today's answers out of it.</p><div id="chatBody" class="stack"><p class="muted">Loading…</p></div>`,sh=>fillChat(sh.querySelector('#chatBody')));
 }
 /* Close only on a deliberate tap on the dark backdrop: the press must start AND end there,
    so dragging out of a text box (selecting a name, autofill menus) never closes the window.
@@ -1123,22 +1136,25 @@ function showMoved(){
 const MOD_SLUG='mathew', CHAT_MAX=280;
 const isMod=()=>!!(user&&player&&slug(player.name)===MOD_SLUG);
 let chatCache=null,chatAt=0;
+/* chatRound: the code's own chat, or FEEDBACK_ROUND for the trial feedback chat (open to everyone). */
+const FEEDBACK_ROUND=1;let chatRound=null;const CR=()=>chatRound||RKEY;
 async function loadChat(force){
   if(!db)return [];
-  if(!force&&chatCache&&chatCache.r===RKEY&&Date.now()-chatAt<15000)return chatCache.rows;
-  const q=await db.collection('comments').where('round','==',RKEY).get();
+  if(!force&&chatCache&&chatCache.r===CR()&&Date.now()-chatAt<15000)return chatCache.rows;
+  const q=await db.collection('comments').where('round','==',CR()).get();
   const rows=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsMs(a.ts)-tsMs(b.ts));
-  chatCache={r:RKEY,rows};chatAt=Date.now();return rows;
+  chatCache={r:CR(),rows};chatAt=Date.now();return rows;
 }
 function tsMs(t){return t&&t.toMillis?t.toMillis():(t&&t.seconds?t.seconds*1000:(+t||0))}
 async function chatCount(){try{return (await loadChat()).length}catch(e){return 0}}
 function ago(t){const m=Math.max(0,Math.round((Date.now()-tsMs(t))/6e4));return m<1?'just now':m<60?m+'m ago':Math.round(m/60)+'h ago'}
 function showChat(){
+  chatRound=null;
   openSheet(`<h2>💬 Chat</h2><p class="muted" style="margin-top:-8px">${isEvening()?'Evening':'Morning'} code No. ${ROUND}. Only players who've finished it can see this.</p><div id="chatBody" class="stack"><p class="muted">Loading…</p></div>`,sh=>fillChat(sh.querySelector('#chatBody')));
 }
 async function fillChat(el,force){
   await authReady;
-  if(!(S.mode==='daily'&&S.done)&&!(S.remote)&&!isMod()){el.innerHTML=`<p>Finish this code first, then come back to chat about it. No spoilers here.</p>`;return}
+  if(CR()!==FEEDBACK_ROUND&&!(S.mode==='daily'&&S.done)&&!(S.remote)&&!isMod()){el.innerHTML=`<p>Finish this code first, then come back to chat about it. No spoilers here.</p>`;return}
   let rows=[],banned=false,reports={},older={};
   try{
     const jobs=[loadChat(force)];
@@ -1153,9 +1169,9 @@ async function fillChat(el,force){
       <div class="chat-a">${user&&r.uid===user.uid?`<button class="link" data-del="${r.id}">Delete</button>`:user&&!mod?`<button class="link" data-rep="${r.id}">Report</button>`:''}
         ${mod&&r.uid!==user.uid?`<button class="link" data-del="${r.id}">Delete</button><button class="link" data-ban="${r.uid}" data-name="${esc(r.name)}">Stop posting</button>`:''}
         ${mod&&reports[r.id]?`<span class="flag">⚑ Reported ×${reports[r.id].length}</span><button class="link" data-keep="${r.id}">Keep it</button>`:''}</div></li>`).join('')}</ol>`
-    :`<p class="muted">No comments yet. Say how it went.</p>`;
+    :`<p class="muted">${CR()===FEEDBACK_ROUND?'No comments yet. Be the first to say what you think.':'No comments yet. Say how it went.'}</p>`;
   const form=!user?`<p class="muted">Sign in to join the chat.</p>`:banned?`<div class="note">You can't post in the chat at the moment. If you think that's a mistake, email tallypuzzle@gmail.com.</div>`:
-    `<form class="form" id="chatForm" novalidate><textarea id="chatTxt" maxlength="${CHAT_MAX}" rows="2" placeholder="How did you get on?"></textarea>
+    `<form class="form" id="chatForm" novalidate><textarea id="chatTxt" maxlength="${CHAT_MAX}" rows="2" placeholder="${CR()===FEEDBACK_ROUND?'What do you think of the new version?':'How did you get on?'}"></textarea>
       <div class="chat-send"><span class="muted" id="chatLeft">${CHAT_MAX}</span><button class="btn primary small" id="chatPost" type="submit">Post</button></div><div class="err" id="chatErr"></div></form>
       <p class="muted" style="font-size:12px">Be kind. Comments can be reported, and the game's owner removes anything nasty. <a href="https://thepuzzleshed.com/rules.html" target="_blank" rel="noopener">House rules</a></p>`;
   /* Moderator: reported comments from earlier codes, which aren't in this code's chat. */
@@ -1173,7 +1189,7 @@ async function fillChat(el,force){
     b.disabled=true;
     try{
       if(!player)await loadPlayer();
-      await db.collection('comments').add({uid:user.uid,name:player.name,round:RKEY,text:t.slice(0,CHAT_MAX),ts:FV().serverTimestamp()});
+      await db.collection('comments').add({uid:user.uid,name:player.name,round:CR(),text:t.slice(0,CHAT_MAX),ts:FV().serverTimestamp()});
       fillChat(el,true);
     }catch(x){console.warn(x);b.disabled=false;
       err.textContent=x.code==='permission-denied'?"Couldn't post. Your score for this code needs to be saved first, so check you're signed in.":'Could not post. Check your connection.'}

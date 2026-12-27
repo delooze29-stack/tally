@@ -116,7 +116,9 @@ service cloud.firestore {
         && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 280
         && request.resource.data.ts == request.time
         && request.resource.data.name == get(/databases/$(database)/documents/players/$(request.auth.uid)).data.name
-        && exists(/databases/$(database)/documents/scores/$(string(request.resource.data.round) + '_' + request.auth.uid))
+        // round 1 is the trial feedback chat, open to every signed-in player
+        && (request.resource.data.round == 1
+            || exists(/databases/$(database)/documents/scores/$(string(request.resource.data.round) + '_' + request.auth.uid)))
         && !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isMod());
     }
