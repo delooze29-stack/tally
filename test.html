@@ -402,6 +402,7 @@ body.word .row .tile:nth-child(6){grid-column:7}
 body.word .tile .d{font-size:calc(var(--tile) * .46);transform:translateY(2px)}
 body.word .tile .a{font-size:calc(var(--tile) * .24);top:1px;right:2px}
 body.word .tile.let[data-v]:not([data-v=""])::after{font-size:8px;left:2px;bottom:1px}
+.keypad .key.nope{opacity:.22!important;filter:grayscale(1)}
 .tile.locked{background:var(--hit)!important;color:var(--on)!important;border-color:transparent!important;opacity:.85}
 .testbar{position:fixed;left:0;right:0;top:0;z-index:9;background:#b3262c;color:#fff;text-align:center;font:700 12px var(--body);padding:3px 0;letter-spacing:.04em}
 .xmasnote{background:#fdeaea;border-left:4px solid #b3262c;border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45}
@@ -796,12 +797,14 @@ function drawCurrent(){
   if(!S.current)fillLocks();const LK=locks();
   const tiles=$('board').children[r].children;
   for(let i=0;i<LEN;i++){const d=S.current[i]||'';tiles[i].className='tile'+(d?' typed':'')+(isSym(d)?' sym':'')+(isLet(d)?' let':'');tiles[i].querySelector('.d').textContent=show(d);tiles[i].dataset.v=hasVal(d)?symVal(d):'';tiles[i].querySelector('.a').textContent='';if(LK[i]!=null&&d)tiles[i].classList.add('locked')}
+  hintKeys();
 }
 function drawKeys(){
   const rank={miss:1,near:2,hit:3},best={};
   S.guesses.forEach(g=>{const res=score(g,S.code);for(let i=0;i<LEN;i++){const s=res.state[i];if(!best[g[i]]||rank[s]>rank[best[g[i]]])best[g[i]]=s}});
   document.querySelectorAll('.key[data-k]').forEach(k=>{const d=k.dataset.k;if(/^\d$/.test(d))k.className='key'+(best[d]?' '+best[d]:'');else if(isSym(d))k.className='key symkey'+(best[d]?' '+best[d]:'');else if(k.classList.contains('letkey'))k.className='key letkey'+(best[d]?' '+best[d]:'');});
   const lr=$('letRow');if(lr){const on=WL.length>0&&S.mode!=='challenge';lr.hidden=!on;$('keypad').classList.toggle('word',on);
+    setTimeout(hintKeys,0);
     lr.querySelectorAll('.key').forEach((k,i)=>{const c=WL[i]||'';if(k.dataset.k!==c){k.dataset.k=c;k.textContent=c;k.className='key letkey'+(best[c]?' '+best[c]:'')}k.dataset.v=i+1;k.setAttribute('aria-label',c+', number '+(i+1))})}
   /* Symbol keys: show today's pictures, only when this game has symbols. */
   const sr=$('symRow');if(sr){const on=SYMS.length>0&&S.mode!=='challenge';sr.hidden=!on;$('keypad').classList.toggle('xmas',on);
@@ -822,6 +825,30 @@ function buildKeypad(){
 function locks(){
   const L={};if(!WORD||S.mode==='challenge')return L;
   S.guesses.forEach(g=>{for(let i=0;i<LEN;i++)if(g[i]===S.code[i])L[i]=g[i]});return L;
+}
+/* Word edition: for the box you're on, fade every key that can't be the answer there
+   (wrong type, ruled out by an arrow, or not in the code at all). */
+function hintKeys(){
+  const kp=$('keypad');if(!kp)return;
+  const on=WORD&&S.mode!=='challenge'&&!S.done&&WL.length;
+  kp.querySelectorAll('.key[data-k]').forEach(k=>k.classList.remove('nope'));
+  if(!on)return;
+  const pos=S.current.length;if(pos>=LEN)return;
+  let lo=-1,hi=99,fixed=null;const out=new Set();
+  S.guesses.forEach(g=>{const r=score(g,S.code);
+    for(let i=0;i<LEN;i++){
+      if(r.state[i]==='miss'&&!g.split('').some((c,j)=>c===g[i]&&r.state[j]!=='miss'))out.add(g[i]);
+      if(i!==pos)continue;
+      if(r.state[i]==='hit')fixed=g[i];
+      else{const v=symVal(g[i]);if(r.arrow[i]==='▲')lo=Math.max(lo,v);else if(r.arrow[i]==='▼')hi=Math.min(hi,v);out.add('@'+g[i])}
+    }});
+  kp.querySelectorAll('.key[data-k]').forEach(k=>{const c=k.dataset.k;
+    if(!/^[A-Z0-9]$/.test(c)||k.classList.contains('symkey'))return;
+    const isL=isLet(c), wantL=pos<WLEN;
+    let ok=isL===wantL;
+    if(ok&&fixed!=null)ok=c===fixed;
+    else if(ok){const v=symVal(c);ok=v>lo&&v<hi&&!out.has(c)&&!out.has('@'+c)}
+    k.classList.toggle('nope',!ok)});
 }
 function fillLocks(){const L=locks();while(S.current.length<LEN&&L[S.current.length]!=null)S.current+=L[S.current.length]}
 function press(k){
