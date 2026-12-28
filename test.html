@@ -423,6 +423,7 @@ body.word .tile.let .d{transform:translateY(-5px)}
 .ann-list{padding-left:20px;margin:6px 0 10px}.ann-list li{margin-bottom:6px;line-height:1.4}
 .pollbox{margin:10px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e2c36a}
 .pollopt{position:relative;display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #d8c7a0;background:#fffdf7;font:600 14px var(--body);color:#2b2112;overflow:hidden;cursor:pointer}
+.pollopt:disabled{cursor:default;opacity:.85}
 .pollopt.mine{border:2px solid var(--hit)}
 .pollopt .pbar{position:absolute;left:0;top:0;bottom:0;background:rgba(47,107,58,.16);z-index:0}
 .pollopt .plab,.pollopt .ppc{position:relative;z-index:1}.pollopt .plab{flex:1}.pollopt .ppc{font:800 13px var(--mono)}
@@ -1045,22 +1046,34 @@ const ANN_FROM=131, ANN_TO=146;
 /* Shown after the morning code and again after the evening code on Sun 27 Dec (codes 131 and 132). */
 /* Poll during the first week of the word trial (codes 133 to 146, Mon 28 Dec to Sun 3 Jan). */
 const POLL_ID='word-trial-1', POLL_FROM=133, POLL_TO=146;
-const POLL_OPTS=[['word','🔤 Keep the new word + numbers version'],['classic','🔢 Go back to classic (5 numbers, same for everyone)'],['own','🎲 Classic 5 numbers, but everyone gets their own code']];
+const POLL_OPTS=[['word','🔤 Keep the new word + numbers version'],['classic','🔢 Go back to classic (5 numbers, same for everyone)'],['own','🎲 Classic 5 numbers, but everyone gets their own code'],['undecided','🤔 Undecided, I need more time']];
 const pollOn=()=>!TEST&&ROUND>=POLL_FROM&&ROUND<=POLL_TO;   // in the result screen; the trial message has it from Sunday
+/* A vote after every code you finish (two a day), saved as votes/{uid}_{code}. Old single votes (votes/{uid}) still count.
+   Until the newer rules are in place, a vote falls back to the single vote. */
 async function fillPoll(box){
   if(!box)return;
   if(!user){box.innerHTML=`<b>🗳️ Have your say on the new version</b><p class="muted" style="margin:4px 0 0;font-size:13px">Sign in to vote.</p>`;return}
-  let votes=[];try{votes=(await db.collection('votes').get()).docs.map(d=>({uid:d.id,...d.data()})).filter(v=>v.poll===POLL_ID)}catch(e){box.innerHTML='<p class="muted">The poll is being set up. Check back soon.</p>';return}
-  const mine=(votes.find(v=>v.uid===user.uid)||{}).choice, n=votes.length;
+  let votes=[];try{votes=(await db.collection('votes').get()).docs.map(d=>({id:d.id,...d.data()})).filter(v=>v.poll===POLL_ID)}catch(e){box.innerHTML='<p class="muted">The poll is being set up. Check back soon.</p>';return}
+  const played=S.mode==='daily'&&(S.done||S.remote)&&ROUND>=POLL_FROM;
+  const today=votes.find(v=>v.id===user.uid+'_'+RKEY), single=votes.find(v=>v.id===user.uid);
+  const own=votes.filter(v=>v.id===user.uid||v.id.startsWith(user.uid+'_')).sort((x,y)=>tsMs(y.ts)-tsMs(x.ts));
+  const lv=prefs.lastVote&&prefs.lastVote.r===RKEY?prefs.lastVote.c:null;
+  const mine=played?((today||{}).choice||lv):(own[0]||{}).choice;
+  const n=votes.length, people=new Set(votes.map(v=>v.id.split('_')[0])).size, seen=own.length>0;
   if(mine&&!prefs.votedTrial){prefs.votedTrial=true;store.set('tally.prefs',prefs)}
-  box.innerHTML=`<b>🗳️ Have your say on the new version</b><p class="muted" style="margin:2px 0 8px;font-size:13px">Vote any time until Sunday 3 January. You can change your vote.</p>`+
-    POLL_OPTS.map(([k,l])=>{const c=votes.filter(v=>v.choice===k).length,pc=n?Math.round(100*c/n):0;
-      return `<button type="button" class="pollopt${mine===k?' mine':''}" data-v="${k}"><span class="pbar" style="width:${mine?pc:0}%"></span><span class="plab">${l}</span>${mine?`<span class="ppc">${pc}%</span>`:''}</button>`}).join('')+
-    (mine?`<p class="muted" style="font-size:12px;margin:6px 0 0">${n} vote${n===1?'':'s'} so far. Thanks for voting!</p>`:'');
+  const sub=played?`You get a vote after every code you play, so two a day, until Sunday 3 January.${today?' You can change this code\'s vote.':''}`:'Finish today\'s code to cast your vote for it. You get a vote after every code, so two a day, until Sunday 3 January.';
+  box.innerHTML=`<b>🗳️ Have your say on the new version</b><p class="muted" style="margin:2px 0 8px;font-size:13px">${sub}</p>`+
+    POLL_OPTS.map(([k,l])=>{const c=votes.filter(v=>v.choice===k).length,pc=n?Math.round(100*c/n):0,show=seen||!!mine;
+      return `<button type="button" class="pollopt${mine===k?' mine':''}" data-v="${k}" ${played?'':'disabled'}><span class="pbar" style="width:${show?pc:0}%"></span><span class="plab">${l}</span>${show?`<span class="ppc">${pc}%</span>`:''}</button>`}).join('')+
+    `<p class="muted" style="font-size:12px;margin:6px 0 0">${n} vote${n===1?'':'s'} from ${people} player${people===1?'':'s'} so far.${mine?' Thanks for voting!':''}</p>`;
   box.querySelectorAll('.pollopt').forEach(b=>b.onclick=async()=>{
-    box.style.opacity=.6;
-    try{await db.collection('votes').doc(user.uid).set({choice:b.dataset.v,name:player?player.name:'',poll:POLL_ID,ts:firebase.firestore.FieldValue.serverTimestamp()})}
-    catch(e){console.warn(e);toast('Could not save your vote. Try again.')}
+    if(!played)return;
+    box.style.opacity=.6;const v=b.dataset.v,base={choice:v,name:player?player.name:'',poll:POLL_ID,ts:firebase.firestore.FieldValue.serverTimestamp()};
+    try{await db.collection('votes').doc(user.uid+'_'+RKEY).set({...base,round:RKEY});prefs.lastVote={r:RKEY,c:v};store.set('tally.prefs',prefs)}
+    catch(e){
+      if(v==='undecided'){toast('That option opens very soon. Try again later.')}
+      else try{await db.collection('votes').doc(user.uid).set(base);prefs.lastVote={r:RKEY,c:v};store.set('tally.prefs',prefs)}catch(e2){console.warn(e2);toast('Could not save your vote. Try again.')}
+    }
     box.style.opacity=1;fillPoll(box)});
 }
 function maybeAnnounce(){
