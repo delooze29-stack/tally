@@ -423,6 +423,8 @@ body.word .tile.let .d{transform:translateY(-5px)}
 .ann-list{padding-left:20px;margin:6px 0 10px}.ann-list li{margin-bottom:6px;line-height:1.4}
 .trialbar{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 8px;padding:7px 12px;border-radius:10px;border:1px solid #e2c36a;background:linear-gradient(#fff6d8,#fbe9b0);color:#3b2a10;font:600 14px var(--body);text-align:left;cursor:pointer}
 .trialbar[hidden]{display:none}.trialbar span{margin-left:auto;font-size:18px}
+.cbchats{display:flex;gap:8px;margin:6px 0 4px}.cbchats .btn{flex:1;height:auto;min-height:40px}
+.allwhere{display:block;font-size:12px;margin:0 0 2px;color:var(--hit);text-decoration:none;font-weight:700}
 .pollbox{margin:10px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e2c36a}
 .pollopt{position:relative;display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #d8c7a0;background:#fffdf7;font:600 14px var(--body);color:#2b2112;overflow:hidden;cursor:pointer}
 .pollopt:disabled{cursor:default;opacity:.85}
@@ -1117,6 +1119,25 @@ function showTrial(){
       sh.querySelector('#annChat').onclick=()=>{closeSheet();setTimeout(showFeedbackChat,250)};
     });
 }
+/* Every chat in one place: the last 14 codes plus the new-version chat, newest first.
+   Today's open code is only included once you've finished it (no spoilers). */
+async function showAllChats(){
+  openSheet(`<h2>🗂️ All chats</h2><p class="muted" style="margin-top:-8px">Every message from the last 14 codes and the new-version chat, newest first. Tap a heading to open that chat.</p><div id="allChat"><p class="muted">Loading…</p></div>`,async sh=>{
+    const el=sh.querySelector('#allChat');
+    const open=(S.mode==='daily'&&(S.done||S.remote))||isMod();
+    const rounds=[FEEDBACK_ROUND];for(let b=open?0:1;b<=14&&ROUND-b>=1;b++)rounds.push(RKEY-b);
+    let rows=[];
+    try{rows=(await db.collection('comments').where('round','in',rounds).get()).docs.map(d=>({id:d.id,...d.data()})).filter(r=>rounds.includes(r.round))}
+    catch(e){console.warn(e);el.innerHTML='<p class="muted">Could not load the chats. Check your connection.</p>';return}
+    rows.sort((a,b)=>tsMs(b.ts)-tsMs(a.ts));
+    if(!rows.length){el.innerHTML='<p class="muted">No messages yet.</p>';return}
+    const where=r=>r.round===FEEDBACK_ROUND?'💬 New-version chat':`Code No. ${r.round-R_BASE} · ${codeLabel(r.round-R_BASE)}`;
+    el.innerHTML='<ol class="chat">'+rows.map(r=>`<li class="${user&&r.uid===user.uid?'me':''}">
+      <button type="button" class="link allwhere" data-go="${r.round}">${esc(where(r))} ›</button>
+      <div class="chat-h"><b>${esc(r.name)}</b><span>${ago(r.ts)}</span></div><div class="chat-t">${esc(r.text)}</div></li>`).join('')+'</ol>';
+    el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const r=+b.dataset.go;r===FEEDBACK_ROUND?showFeedbackChat():showChat(RKEY-r)});
+  });
+}
 function showFeedbackChat(){
   chatRound=FEEDBACK_ROUND;
   openSheet(`<h2>💬 The new version: your thoughts</h2><p class="muted" style="margin-top:-8px">Open to everyone, whether you've played yet or not. Please keep today's answers out of it.</p><div id="chatBody" class="stack"><p class="muted">Loading…</p></div>`,sh=>fillChat(sh.querySelector('#chatBody')));
@@ -1182,7 +1203,8 @@ function showChat(back=0){
     <div><b>${back?`Code No. ${ROUND-back}`:`This code No. ${ROUND}`}</b><small>${back?codeLabel(ROUND-back)+' · closed':(isEvening()?'Evening':'Morning')+' · still open'}</small></div>
     <button type="button" class="icon" id="chNext" ${back?'':'disabled'} aria-label="Later code">›</button></div>`;
   openSheet(`<h2>💬 Chat</h2><p class="muted" style="margin-top:-8px">${back?'An earlier code. Use the arrows to look back at older chats.':'Only players who\'ve finished this code can see this. Use ‹ to see earlier codes\' chats.'}</p>${nav}<div id="chatBody" class="stack"><p class="muted">Loading…</p></div>
-    <button class="btn" id="chFb" style="margin-top:6px">💬 Chat about the new version</button>`,sh=>{
+    <div class="cbchats" style="margin-top:6px"><button class="btn small" id="chFb">💬 New-version chat</button><button class="btn small" id="chAll">🗂️ All chats</button></div>`,sh=>{
+    sh.querySelector('#chAll').onclick=()=>showAllChats();
     sh.querySelector('#chPrev').onclick=()=>showChat(back+1);
     sh.querySelector('#chNext').onclick=()=>back&&showChat(back-1);
     sh.querySelector('#chFb').onclick=()=>showFeedbackChat();
@@ -2077,7 +2099,7 @@ async function fillBoard(el){
     const r=ROUND-codeBack;
     const nav=`<div class="codenav"><button type="button" class="icon" data-cb="1" ${codeBack>=CODE_BACK_MAX||r<=1?'disabled':''} aria-label="Previous code">‹</button>
       <div><b>${codeBack?'Code':'This code'} No. ${r}</b><small>${codeLabel(r)}${codeBack?` · answer <span class="ans">${dailyAnswer(r)}</span>`:' · still open'}</small></div>
-      <button type="button" class="icon" data-cb="-1" ${codeBack?'':'disabled'} aria-label="Next code">›</button></div>`+(codeBack?`<button type="button" class="btn small" data-cbchat="${codeBack}" style="width:100%;margin:6px 0 4px">💬 See this code's chat</button>`:'');
+      <button type="button" class="icon" data-cb="-1" ${codeBack?'':'disabled'} aria-label="Next code">›</button></div>`+(codeBack||(S.mode==='daily'&&(S.done||S.remote))||isMod()?`<div class="cbchats"><button type="button" class="btn small" data-cbchat="${codeBack}">💬 See chat for this code</button><button type="button" class="btn small" data-allchat="1">🗂️ All chats</button></div>`:'');
     const note=rows.length?`<p class="muted" style="font-size:13px;margin:0">${rows.some(r=>r.name.endsWith('🚩'))?'🚩 = too fast to be real (under 3 seconds a guess), so it can\'t win the ⭐. ':''}${codeBack?`⭐ won +${CODE_BONUS} pts for the fewest goes, then the fastest time.`:`⭐ Best so far: fewest goes, then fastest. When the code closes, the best wins +${CODE_BONUS} pts.`}</p>`:'';
     if(!rows.length&&codeBack)html='<p class="muted">Nobody played this code.</p>';
     html=nav+note+html;
@@ -2090,6 +2112,7 @@ async function fillBoard(el){
   if(!user)html+=`<div class="label" style="margin-top:18px">Get on the board</div>`+signInHTML();
   el.innerHTML=html;
   el.querySelectorAll('[data-cbchat]').forEach(b=>b.addEventListener('click',()=>showChat(+b.dataset.cbchat)));
+  el.querySelectorAll('[data-allchat]').forEach(b=>b.addEventListener('click',()=>showAllChats()));
   el.querySelectorAll('[data-cb]').forEach(b=>b.addEventListener('click',()=>{codeBack=Math.max(0,Math.min(CODE_BACK_MAX,codeBack+(+b.dataset.cb)));el.querySelector('.codenav').style.opacity=.5;fillBoard(el)}));
   mountSignIn(el,()=>showBoard());
 }
