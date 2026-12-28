@@ -188,6 +188,17 @@ await t('A posts in feedback chat without a score', () => setDoc(doc(db('A'), 'c
 await t('A cannot post in a code chat without a score', () => setDoc(doc(db('A'), 'comments', 'fb2'), { uid: 'A', name: 'Ann', round: 100500, text: 'x', ts: serverTimestamp() }), false);
 await t('signed-out cannot post feedback', () => setDoc(doc(env.unauthenticatedContext().firestore(), 'comments', 'fb3'), { uid: 'A', name: 'Ann', round: 1, text: 'x', ts: serverTimestamp() }), false);
 
+// ---- per-code votes
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'scores', '100133_A'), { uid: 'A', name: 'Ann', day: 100133, points: 4 }));
+const cv = (u, round, choice, id) => () => setDoc(doc(db(u), 'votes', id || `${u}_${round}`), { choice, name: 'Ann', poll: 'word-trial-1', round, ts: serverTimestamp() });
+await t('A votes undecided for a code she played', cv('A', 100133, 'undecided'), true);
+await t('A changes that code vote', cv('A', 100133, 'word'), true);
+await t('A cannot vote for a code she has not played', cv('A', 100134, 'word'), false);
+await t('B cannot vote with A played code', cv('B', 100133, 'word'), false);
+await t('B cannot write A code vote', cv('B', 100133, 'word', 'A_100133'), false);
+await t('id must match round', cv('A', 100133, 'word', 'A_100999'), false);
+await t('single vote can now be undecided', () => setDoc(doc(db('A'), 'votes', 'A'), { choice: 'undecided', name: 'Ann', poll: 'word-trial-1', ts: serverTimestamp() }), true);
+
 await env.cleanup();
 const txt = `${fails ? 'FAILED' : 'ALL PASSED'} (${out.length - fails}/${out.length})\n` + out.join('\n') + '\n';
 fs.writeFileSync('results.txt', txt); console.log(txt);
