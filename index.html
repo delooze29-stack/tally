@@ -1065,7 +1065,9 @@ async function fillPoll(box){
   box.innerHTML=`<b>🗳️ Have your say on the new version</b><p class="muted" style="margin:2px 0 8px;font-size:13px">${sub}</p>`+
     POLL_OPTS.map(([k,l])=>{const c=votes.filter(v=>v.choice===k).length,pc=n?Math.round(100*c/n):0,show=seen||!!mine;
       return `<button type="button" class="pollopt${mine===k?' mine':''}" data-v="${k}" ${played?'':'disabled'}><span class="pbar" style="width:${show?pc:0}%"></span><span class="plab">${l}</span>${show?`<span class="ppc">${pc}%</span>`:''}</button>`}).join('')+
-    `<p class="muted" style="font-size:12px;margin:6px 0 0">${n} vote${n===1?'':'s'} from ${people} player${people===1?'':'s'} so far.${mine?' Thanks for voting!':''}</p>`;
+    `<p class="muted" style="font-size:12px;margin:6px 0 0">${n} vote${n===1?'':'s'} from ${people} player${people===1?'':'s'} so far.${mine?' Thanks for voting!':''}</p>`+
+    (box.id==='annPoll'?'':`<button type="button" class="btn" id="pollFb" style="margin-top:8px;width:100%">💬 Suggestions? Chat about the new version</button>`);
+  const pf=box.querySelector('#pollFb');if(pf)pf.onclick=()=>showFeedbackChat();
   box.querySelectorAll('.pollopt').forEach(b=>b.onclick=async()=>{
     if(!played)return;
     box.style.opacity=.6;const v=b.dataset.v,base={choice:v,name:player?player.name:'',poll:POLL_ID,ts:firebase.firestore.FieldValue.serverTimestamp()};
@@ -1167,13 +1169,24 @@ async function loadChat(force){
 function tsMs(t){return t&&t.toMillis?t.toMillis():(t&&t.seconds?t.seconds*1000:(+t||0))}
 async function chatCount(){try{return (await loadChat()).length}catch(e){return 0}}
 function ago(t){const m=Math.max(0,Math.round((Date.now()-tsMs(t))/6e4));return m<1?'just now':m<60?m+'m ago':Math.round(m/60)+'h ago'}
-function showChat(){
-  chatRound=null;
-  openSheet(`<h2>💬 Chat</h2><p class="muted" style="margin-top:-8px">${isEvening()?'Evening':'Morning'} code No. ${ROUND}. Only players who've finished it can see this.</p><div id="chatBody" class="stack"><p class="muted">Loading…</p></div>`,sh=>fillChat(sh.querySelector('#chatBody')));
+/* back = how many codes ago (0 = this code). Earlier codes' chats are read-only, since those codes have closed. */
+function showChat(back=0){
+  back=Math.max(0,Math.min(14,+back||0));chatRound=back?RKEY-back:null;
+  const nav=`<div class="codenav"><button type="button" class="icon" id="chPrev" ${back>=14||ROUND-back<=1?'disabled':''} aria-label="Earlier code">‹</button>
+    <div><b>${back?`Code No. ${ROUND-back}`:`This code No. ${ROUND}`}</b><small>${back?codeLabel(ROUND-back)+' · closed':(isEvening()?'Evening':'Morning')+' · still open'}</small></div>
+    <button type="button" class="icon" id="chNext" ${back?'':'disabled'} aria-label="Later code">›</button></div>`;
+  openSheet(`<h2>💬 Chat</h2><p class="muted" style="margin-top:-8px">${back?'An earlier code. Use the arrows to look back at older chats.':'Only players who\'ve finished this code can see this. Use ‹ to see earlier codes\' chats.'}</p>${nav}<div id="chatBody" class="stack"><p class="muted">Loading…</p></div>
+    <button class="btn" id="chFb" style="margin-top:6px">💬 Chat about the new version</button>`,sh=>{
+    sh.querySelector('#chPrev').onclick=()=>showChat(back+1);
+    sh.querySelector('#chNext').onclick=()=>back&&showChat(back-1);
+    sh.querySelector('#chFb').onclick=()=>showFeedbackChat();
+    fillChat(sh.querySelector('#chatBody'));
+  });
 }
 async function fillChat(el,force){
   await authReady;
-  if(CR()!==FEEDBACK_ROUND&&!(S.mode==='daily'&&S.done)&&!(S.remote)&&!isMod()){el.innerHTML=`<p>Finish this code first, then come back to chat about it. No spoilers here.</p>`;return}
+  const past=chatRound&&chatRound!==FEEDBACK_ROUND;
+  if(!past&&CR()!==FEEDBACK_ROUND&&!(S.mode==='daily'&&S.done)&&!(S.remote)&&!isMod()){el.innerHTML=`<p>Finish this code first, then come back to chat about it. No spoilers here.</p>`;return}
   let rows=[],banned=false,reports={},older={};
   try{
     const jobs=[loadChat(force)];
@@ -1189,7 +1202,7 @@ async function fillChat(el,force){
         ${mod&&r.uid!==user.uid?`<button class="link" data-del="${r.id}">Delete</button><button class="link" data-ban="${r.uid}" data-name="${esc(r.name)}">Stop posting</button>`:''}
         ${mod&&reports[r.id]?`<span class="flag">⚑ Reported ×${reports[r.id].length}</span><button class="link" data-keep="${r.id}">Keep it</button>`:''}</div></li>`).join('')}</ol>`
     :`<p class="muted">${CR()===FEEDBACK_ROUND?'No comments yet. Be the first to say what you think.':'No comments yet. Say how it went.'}</p>`;
-  const form=!user?`<p class="muted">Sign in to join the chat.</p>`:banned?`<div class="note">You can't post in the chat at the moment. If you think that's a mistake, email tallypuzzle@gmail.com.</div>`:
+  const form=past?`<p class="muted" style="font-size:13px">This code has closed, so its chat is read-only now.</p>`:!user?`<p class="muted">Sign in to join the chat.</p>`:banned?`<div class="note">You can't post in the chat at the moment. If you think that's a mistake, email tallypuzzle@gmail.com.</div>`:
     `<form class="form" id="chatForm" novalidate><textarea id="chatTxt" maxlength="${CHAT_MAX}" rows="2" placeholder="${CR()===FEEDBACK_ROUND?'What do you think of the new version?':'How did you get on?'}"></textarea>
       <div class="chat-send"><span class="muted" id="chatLeft">${CHAT_MAX}</span><button class="btn primary small" id="chatPost" type="submit">Post</button></div><div class="err" id="chatErr"></div></form>
       <p class="muted" style="font-size:12px">Be kind. Comments can be reported, and the game's owner removes anything nasty. <a href="https://thepuzzleshed.com/rules.html" target="_blank" rel="noopener">House rules</a></p>`;
