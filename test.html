@@ -2077,7 +2077,7 @@ async function fillBoard(el){
     const r=ROUND-codeBack;
     const nav=`<div class="codenav"><button type="button" class="icon" data-cb="1" ${codeBack>=CODE_BACK_MAX||r<=1?'disabled':''} aria-label="Previous code">‹</button>
       <div><b>${codeBack?'Code':'This code'} No. ${r}</b><small>${codeLabel(r)}${codeBack?` · answer <span class="ans">${dailyAnswer(r)}</span>`:' · still open'}</small></div>
-      <button type="button" class="icon" data-cb="-1" ${codeBack?'':'disabled'} aria-label="Next code">›</button></div>`;
+      <button type="button" class="icon" data-cb="-1" ${codeBack?'':'disabled'} aria-label="Next code">›</button></div>`+(codeBack?`<button type="button" class="btn small" data-cbchat="${codeBack}" style="width:100%;margin:6px 0 4px">💬 See this code's chat</button>`:'');
     const note=rows.length?`<p class="muted" style="font-size:13px;margin:0">${rows.some(r=>r.name.endsWith('🚩'))?'🚩 = too fast to be real (under 3 seconds a guess), so it can\'t win the ⭐. ':''}${codeBack?`⭐ won +${CODE_BONUS} pts for the fewest goes, then the fastest time.`:`⭐ Best so far: fewest goes, then fastest. When the code closes, the best wins +${CODE_BONUS} pts.`}</p>`:'';
     if(!rows.length&&codeBack)html='<p class="muted">Nobody played this code.</p>';
     html=nav+note+html;
@@ -2089,6 +2089,7 @@ async function fillBoard(el){
   if(user&&luckyCache&&isHeld(luckyCache,user.uid))html=HOLD_MSG+html;
   if(!user)html+=`<div class="label" style="margin-top:18px">Get on the board</div>`+signInHTML();
   el.innerHTML=html;
+  el.querySelectorAll('[data-cbchat]').forEach(b=>b.addEventListener('click',()=>showChat(+b.dataset.cbchat)));
   el.querySelectorAll('[data-cb]').forEach(b=>b.addEventListener('click',()=>{codeBack=Math.max(0,Math.min(CODE_BACK_MAX,codeBack+(+b.dataset.cb)));el.querySelector('.codenav').style.opacity=.5;fillBoard(el)}));
   mountSignIn(el,()=>showBoard());
 }
