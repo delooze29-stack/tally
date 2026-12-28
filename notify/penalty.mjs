@@ -72,3 +72,12 @@ for (const n of (process.env.SETTER || '').split(',').map(s => s.trim()).filter(
     console.log(`SET ${n}: ${who.name || a.uid} ${o}, ${(a.g || []).length} goes, stake ${a.stake}, ${ts}, ch ${a.id.split('_')[0]}`);
   }
 }
+// List chat comments by these nicknames (where they were posted).
+for (const n of (process.env.CHATS || '').split(',').map(s => s.trim()).filter(Boolean)) {
+  const uid = await uidOf(n); if (!uid) { console.log(`CHAT ${n}: no such player`); continue; }
+  const cs = (await db.collection('comments').where('uid', '==', uid).get()).docs.map(d => ({ id: d.id, ...d.data() }));
+  for (const c of cs) console.log(`CHAT ${n}: ${c.round === 1 ? 'new-version chat' : 'code No. ' + (c.round - 100000)} · ${c.ts && c.ts.toDate ? c.ts.toDate().toISOString().slice(0, 16) : ''} · ${String(c.text).slice(0, 160)}`);
+  const ls = (await db.collection('lchat').where('uid', '==', uid).get()).docs.map(d => d.data());
+  for (const c of ls) console.log(`LCHAT ${n}: league chat · ${c.ts && c.ts.toDate ? c.ts.toDate().toISOString().slice(0, 16) : ''} · ${String(c.text).slice(0, 160)}`);
+  if (!cs.length && !ls.length) console.log(`CHAT ${n}: no comments found`);
+}

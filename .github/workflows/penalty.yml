@@ -27,6 +27,9 @@ on:
       setter:
         description: 'Show who took on these players challenges (optional)'
         required: false
+      chats:
+        description: 'List chat comments by these players (optional)'
+        required: false
       report:
         description: 'Just show these players totals (optional)'
         required: false
@@ -55,4 +58,5 @@ jobs:
           VOID: ${{ github.event.inputs.void }}
           AVGFIX: ${{ github.event.inputs.avgfix }}
           SETTER: ${{ github.event.inputs.setter }}
+          CHATS: ${{ github.event.inputs.chats }}
         run: node penalty.mjs
