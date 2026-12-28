@@ -421,6 +421,8 @@ body.word .tile.let .d{transform:translateY(-5px)}
 .ann-t{position:relative;width:30px;height:34px;border-radius:6px;display:grid;place-items:center;font:700 17px var(--mono);background:#4a5a52;color:#fff}
 .ann-t.hit{background:var(--hit)}.ann-t.near{background:var(--near)}.ann-t i{position:absolute;left:2px;bottom:1px;font:800 8px var(--mono);font-style:normal;opacity:.85}
 .ann-list{padding-left:20px;margin:6px 0 10px}.ann-list li{margin-bottom:6px;line-height:1.4}
+.trialbar{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 8px;padding:7px 12px;border-radius:10px;border:1px solid #e2c36a;background:linear-gradient(#fff6d8,#fbe9b0);color:#3b2a10;font:600 14px var(--body);text-align:left;cursor:pointer}
+.trialbar[hidden]{display:none}.trialbar span{margin-left:auto;font-size:18px}
 .pollbox{margin:10px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e2c36a}
 .pollopt{position:relative;display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #d8c7a0;background:#fffdf7;font:600 14px var(--body);color:#2b2112;overflow:hidden;cursor:pointer}
 .pollopt:disabled{cursor:default;opacity:.85}
@@ -458,6 +460,7 @@ body.xmas .app{padding-top:20px}
       <button class="icon" id="btnPractice" aria-label="Practice with a random code"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
     </nav>
   </header>
+  <button type="button" class="trialbar" id="trialBar" hidden>🗳️ <b>New version trial</b> · vote &amp; suggestions <span>›</span></button>
   <div class="clue" id="clue"><span class="clue-label" id="clueLabel">Today's clue</span><span class="clue-text" id="clueText"></span><span class="clock" id="clock" aria-label="Time taken">0:00</span></div>
   <main class="board-wrap"><div class="board" id="board" aria-live="polite"></div></main>
   <div class="kbbar" id="kbBar" hidden><button type="button" id="kbSwap" class="kbswap"></button></div>
@@ -1084,6 +1087,9 @@ function maybeAnnounce(){
   annShown=true;showTrial();
 }
 let annShown=false;
+/* A strip under the header during the trial, so the vote and the suggestions chat are always one tap away. */
+function showTrialBar(){const b=$('trialBar');if(!b)return;const on=!TEST&&ROUND>=ANN_FROM&&ROUND<=ANN_TO&&trialOpen();b.hidden=!on;b.onclick=()=>{if(!modal)showTrial()}}
+setTimeout(showTrialBar,0);
 /* The vote and the feedback chat open at 12pm on Sunday 27 Dec (code 131's day). */
 const TRIAL_OPEN=Date.UTC(2026,11,27,12);
 const trialOpen=()=>Date.now()>=TRIAL_OPEN;
