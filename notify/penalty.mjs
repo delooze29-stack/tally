@@ -81,3 +81,15 @@ for (const n of (process.env.CHATS || '').split(',').map(s => s.trim()).filter(B
   for (const c of ls) console.log(`LCHAT ${n}: league chat · ${c.ts && c.ts.toDate ? c.ts.toDate().toISOString().slice(0, 16) : ''} · ${String(c.text).slice(0, 160)}`);
   if (!cs.length && !ls.length) console.log(`CHAT ${n}: no comments found`);
 }
+// Copy a player's comments from a code's chat into the new-version chat: MOVECHAT="jack:133".
+for (const spec of (process.env.MOVECHAT || '').split(',').map(s => s.trim()).filter(Boolean)) {
+  const [n, code] = spec.split(':'); const uid = await uidOf(n); if (!uid) { console.log(`MOVE ${n}: no such player`); continue; }
+  const cs = (await db.collection('comments').where('uid', '==', uid).get()).docs.filter(d => d.data().round === 100000 + Number(code));
+  for (const d of cs) {
+    const x = d.data(), id = 'fb_' + d.id, ref = db.collection('comments').doc(id);
+    if ((await ref.get()).exists) { console.log(`MOVE ${n}: already copied`); continue; }
+    await ref.set({ uid: x.uid, name: x.name, round: 1, text: x.text, ts: x.ts, from: Number(code) });
+    console.log(`MOVE ${n}: copied a comment from code No. ${code} into the new-version chat.`);
+  }
+  if (!cs.length) console.log(`MOVE ${n}: nothing found on code No. ${code}`);
+}

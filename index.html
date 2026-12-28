@@ -423,6 +423,8 @@ body.word .tile.let .d{transform:translateY(-5px)}
 .ann-list{padding-left:20px;margin:6px 0 10px}.ann-list li{margin-bottom:6px;line-height:1.4}
 .trialbar{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 8px;padding:7px 12px;border-radius:10px;border:1px solid #e2c36a;background:linear-gradient(#fff6d8,#fbe9b0);color:#3b2a10;font:600 14px var(--body);text-align:left;cursor:pointer}
 .trialbar[hidden]{display:none}.trialbar span{margin-left:auto;font-size:18px}
+.noted{display:inline-block;margin:4px 0 2px;padding:2px 8px;border-radius:999px;background:#e3f1e6;color:#1f6b35;font:700 12px var(--body)}
+.chat-from{font-size:11px;color:#8a7350;margin:-2px 0 2px}
 .cbchats{display:flex;gap:8px;margin:6px 0 4px}.cbchats .btn{flex:1;height:auto;min-height:40px}
 .allwhere{display:block;font-size:12px;margin:0 0 2px;color:var(--hit);text-decoration:none;font-weight:700}
 .pollbox{margin:10px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #e2c36a}
@@ -1134,7 +1136,7 @@ async function showAllChats(){
     const where=r=>r.round===FEEDBACK_ROUND?'💬 New-version chat':`Code No. ${r.round-R_BASE} · ${codeLabel(r.round-R_BASE)}`;
     el.innerHTML='<ol class="chat">'+rows.map(r=>`<li class="${user&&r.uid===user.uid?'me':''}">
       <button type="button" class="link allwhere" data-go="${r.round}">${esc(where(r))} ›</button>
-      <div class="chat-h"><b>${esc(r.name)}</b><span>${ago(r.ts)}</span></div><div class="chat-t">${esc(r.text)}</div></li>`).join('')+'</ol>';
+      <div class="chat-h"><b>${esc(r.name)}</b><span>${ago(r.ts)}</span></div><div class="chat-t">${esc(r.text)}</div>${r.noted?'<div class="noted">✓ Read and noted by Mathew</div>':''}</li>`).join('')+'</ol>';
     el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const r=+b.dataset.go;r===FEEDBACK_ROUND?showFeedbackChat():showChat(RKEY-r)});
   });
 }
@@ -1225,8 +1227,10 @@ async function fillChat(el,force){
   const mod=isMod();
   const list=rows.length?`<ol class="chat">${rows.map(r=>`<li class="${user&&r.uid===user.uid?'me':''}${reports[r.id]?' flagged':''}">
       <div class="chat-h"><b>${esc(r.name)}</b><span>${ago(r.ts)}</span></div>
+      ${r.from?`<div class="chat-from">Moved here from code No. ${r.from}</div>`:''}
       <div class="chat-t">${esc(r.text)}</div>
-      <div class="chat-a">${user&&r.uid===user.uid?`<button class="link" data-del="${r.id}">Delete</button>`:user&&!mod?`<button class="link" data-rep="${r.id}">Report</button>`:''}
+      ${r.noted?'<div class="noted">✓ Read and noted by Mathew</div>':''}
+      <div class="chat-a">${mod?`<button class="link" data-noted="${r.id}" data-on="${r.noted?0:1}">${r.noted?'Undo noted':'✓ Mark as noted'}</button>`:''}${user&&r.uid===user.uid?`<button class="link" data-del="${r.id}">Delete</button>`:user&&!mod?`<button class="link" data-rep="${r.id}">Report</button>`:''}
         ${mod&&r.uid!==user.uid?`<button class="link" data-del="${r.id}">Delete</button><button class="link" data-ban="${r.uid}" data-name="${esc(r.name)}">Stop posting</button>`:''}
         ${mod&&reports[r.id]?`<span class="flag">⚑ Reported ×${reports[r.id].length}</span><button class="link" data-keep="${r.id}">Keep it</button>`:''}</div></li>`).join('')}</ol>`
     :`<p class="muted">${CR()===FEEDBACK_ROUND?'No comments yet. Be the first to say what you think.':'No comments yet. Say how it went.'}</p>`;
@@ -1240,6 +1244,9 @@ async function fillChat(el,force){
       <div class="chat-h"><b>${esc(x.name)}</b><span>${x.league?'League chat':'Code No. '+(x.round-R_BASE)}</span></div><div class="chat-t">${esc(x.text)}</div>
       <div class="chat-a"><span class="flag">⚑ Reported ×${reports[x.cid].length}</span><button class="link" ${x.league?'data-ldel':'data-del'}="${x.cid}">Delete</button><button class="link" data-keep="${x.cid}">Keep it</button><button class="link" data-ban="${x.uid}" data-name="${esc(x.name)}">Stop posting</button></div></li>`).join('')}</ol>`:'';
   el.innerHTML=modBox+list+form;
+  el.querySelectorAll('[data-noted]').forEach(b=>b.onclick=async()=>{
+    try{await db.collection('comments').doc(b.dataset.noted).update({noted:b.dataset.on==='1'});chatCache=null;fillChat(el,true)}
+    catch(e){console.warn(e);toast('Could not mark it. The rules may need updating.')}});
   const ta=el.querySelector('#chatTxt');
   if(ta)ta.addEventListener('input',()=>{el.querySelector('#chatLeft').textContent=CHAT_MAX-ta.value.length});
   const f=el.querySelector('#chatForm');

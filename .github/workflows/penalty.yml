@@ -30,6 +30,9 @@ on:
       chats:
         description: 'List chat comments by these players (optional)'
         required: false
+      movechat:
+        description: 'Copy into the new-version chat, e.g. jack:133 (optional)'
+        required: false
       report:
         description: 'Just show these players totals (optional)'
         required: false
@@ -59,4 +62,5 @@ jobs:
           AVGFIX: ${{ github.event.inputs.avgfix }}
           SETTER: ${{ github.event.inputs.setter }}
           CHATS: ${{ github.event.inputs.chats }}
+          MOVECHAT: ${{ github.event.inputs.movechat }}
         run: node penalty.mjs
