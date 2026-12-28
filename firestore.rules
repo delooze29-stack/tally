@@ -120,6 +120,10 @@ service cloud.firestore {
         && (request.resource.data.round == 1
             || exists(/databases/$(database)/documents/scores/$(string(request.resource.data.round) + '_' + request.auth.uid)))
         && !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+      // The moderator can tick a comment as read and noted (only the 'noted' field changes).
+      allow update: if isMod()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['noted'])
+        && request.resource.data.noted is bool;
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isMod());
     }
     match /reports/{id} {
