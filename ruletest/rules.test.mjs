@@ -199,6 +199,14 @@ await t('B cannot write A code vote', cv('B', 100133, 'word', 'A_100133'), false
 await t('id must match round', cv('A', 100133, 'word', 'A_100999'), false);
 await t('single vote can now be undecided', () => setDoc(doc(db('A'), 'votes', 'A'), { choice: 'undecided', name: 'Ann', poll: 'word-trial-1', ts: serverTimestamp() }), true);
 
+// ---- moderator 'noted' tick on comments
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'comments', 'nt1'), { uid: 'A', name: 'Ann', round: 1, text: 'idea', ts: new Date() }));
+await t('mod marks a comment noted', () => updateDoc(doc(db('M'), 'comments', 'nt1'), { noted: true }), true);
+await t('mod can undo noted', () => updateDoc(doc(db('M'), 'comments', 'nt1'), { noted: false }), true);
+await t('player cannot mark noted', () => updateDoc(doc(db('A'), 'comments', 'nt1'), { noted: true }), false);
+await t('mod cannot change the text', () => updateDoc(doc(db('M'), 'comments', 'nt1'), { text: 'changed' }), false);
+await t('noted must be true/false', () => updateDoc(doc(db('M'), 'comments', 'nt1'), { noted: 'yes' }), false);
+
 await env.cleanup();
 const txt = `${fails ? 'FAILED' : 'ALL PASSED'} (${out.length - fails}/${out.length})\n` + out.join('\n') + '\n';
 fs.writeFileSync('results.txt', txt); console.log(txt);
