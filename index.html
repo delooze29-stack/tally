@@ -1111,8 +1111,8 @@ function showTrial(){
       <li>Same arrows, same greens and oranges, same points, leagues and divisions.</li>
     </ul>
     <p>It's a <b>trial</b>, so nothing is set in stone.${live?'':' You\'ll get a quick guide before your first go tomorrow.'} I'd really like to hear what you think, good or bad.</p>
-    <a class="btn" href="test.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;height:auto;min-height:46px;margin:10px 0 8px">🔎 Have a go at the sneak preview</a>
-    <p class="muted" style="font-size:13px;margin:0 0 10px">The preview is still a work in progress, so it may change. It doesn't count towards your score, so play as much as you like.</p>
+    ${live?'':`<a class="btn" href="test.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;height:auto;min-height:46px;margin:10px 0 8px">🔎 Have a go at the sneak preview</a>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">The preview is still a work in progress, so it may change. It doesn't count towards your score, so play as much as you like.</p>`}
     ${open?`<div class="pollbox" id="annPoll"><p class="muted">Loading the poll…</p></div>
     <button class="btn primary" id="annChat" style="flex:none;height:auto;min-height:48px">💬 Chat about the new version</button>`:
     `<div class="pollbox"><b>🗳️ Vote and chat open at 12pm today</b><p class="muted" style="margin:4px 0 0;font-size:13px">From 12 noon you'll be able to vote on the new version and chat about it right here. Pop back in later!</p></div>`}`,sh=>{
@@ -1400,8 +1400,7 @@ function showWordIntro(){
       <li><b>Each letter has a number</b> in its corner: its place in the alphabet, A = 1 to Z = 26. The ▲▼ arrows on a letter mean "later" or "earlier" in that order, just like higher and lower for numbers.</li>
     </ol>
     <p class="muted" style="font-size:13px">Scoring, leagues, divisions and ⭐ bonuses work as normal. Challenges you set for friends are still just numbers.${TEST?' <b>This is a sneak preview and still a work in progress, so things may change before it goes live. Nothing you play here counts towards your scores.</b>':''}</p>
-    ${!TEST?`<p style="font-size:14px;margin:0 0 8px">It's a trial this week, and there's a poll after each code so you can tell me what you think.</p>
-    <a class="btn" href="test.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;height:auto;min-height:46px;margin:0 0 8px">🔎 Practise first on the preview (doesn't count)</a>`:''}
+    ${!TEST?`<p style="font-size:14px;margin:0 0 8px">It's a trial this week, and there's a poll after each code so you can tell me what you think. Want to warm up first? Tap ↻ at the top for a practice code (it doesn't count).</p>`:''}
     <button class="btn primary" id="wiGo" style="flex:none;height:auto;min-height:48px">Got it, let's play</button>`,sh=>{sh.querySelector('#wiGo').onclick=()=>closeSheet()});
 }
 function showXmasIntro(){
